@@ -8,6 +8,8 @@ MetalFX-For-Mac adds MetalFX spatial upscaling and experimental frame generation
 
 Download the JAR above and place it in your instance's `mods/` directory. Use ARM64 Java 25. **F7** toggles frame generation and **F8** toggles upscaling. Both bindings can be changed under **Options → Controls → Key Binds → MetalFX**.
 
+**Tested mod combination:** Sodium `0.9.4+mc26.3`, Iris `1.12.3+mc26.3`, and Distant Horizons `3.4.1` with its Blaze3D Vulkan renderer. These versions loaded together on Minecraft 26.3/NeoForge. Generated frames were presented both before and after enabling the Complementary Reimagined shader pack in that session. Active Iris shader packs use the regular frame-generation path.
+
 Frame generation is experimental. In the documented 1.0× test scene, total presented FPS fell from 177.5 to 161.8. The seven-frame buffer adds an estimated 34 ms at about 206 rendered FPS. See the benchmark below for the test conditions.
 
 为 Apple Silicon Mac 上的 Minecraft 提供 MetalFX 空间超分和实验性插帧。游戏仍通过 Vulkan 渲染，仓库附带 KosmicKrisp 互操作补丁和适用于 NeoForge 的安装包。
@@ -19,6 +21,10 @@ Frame generation is experimental. In the documented 1.0× test scene, total pres
 3. 启动后在游戏设置或模组列表打开 MetalFX 设置。默认 **F7** 开关插帧，**F8** 开关超分。在「设置 → 控制 → 按键绑定 → MetalFX」可更改两项按键。
 
 渲染倍率可在 `0.2×` 到 `2.0×` 之间调整。低于 `1.0×` 时开启超分可应用 MetalFX 空间放大，`1.0×` 保持目标分辨率原生渲染，高于 `1.0×` 使用超采样。此模组通过进程环境开启 Metal HUD。当前实验插帧路径在原生分辨率、垂直同步关闭、光影关闭和「强制插帧」模式下工作。
+
+## 模组兼容性
+
+已在 Minecraft 26.3 / NeoForge 的同一实例验证 **Sodium `0.9.4+mc26.3`、Iris `1.12.3+mc26.3` 和 Distant Horizons `3.4.1`** 一同加载。Distant Horizons 使用 Blaze3D Vulkan 渲染器。该次测试中，开启 Complementary Reimagined 光影前后均有生成帧实际呈现。启用 Iris 光影包时，插帧走常规路径。
 
 ## 工作原理
 
