@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="*"
+license="MIT; bundled native components have separate notices"
+[[mods]]
+modId="metalfx"
+version="1.2.7-experimental"
+displayName="MetalFX for Minecraft"
+[[mixins]]
+config="metalfx.mixins.json"
+[[dependencies.metalfx]]
+modId="minecraft"
+type="required"
+versionRange="[26.3,26.4)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.metalfx]]
+modId="iris"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="CLIENT"

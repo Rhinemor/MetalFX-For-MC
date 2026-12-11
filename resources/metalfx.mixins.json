@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "metalfx.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["GameRendererMixin", "MinecraftMixin", "OptionsScreenMixin", "NativeLibrariesBootstrapMixin", "ScreenshotMixin", "VulkanGpuTextureMixin"],
+  "injectors": {"defaultRequire": 1}
+}

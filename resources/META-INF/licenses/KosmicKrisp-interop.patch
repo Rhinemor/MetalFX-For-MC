@@ -1,0 +1,450 @@
+diff --git a/src/kosmickrisp/bridge/mtl_command_queue.h b/src/kosmickrisp/bridge/mtl_command_queue.h
+index 11b2ba2..0ab5e9e 100644
+--- a/src/kosmickrisp/bridge/mtl_command_queue.h
++++ b/src/kosmickrisp/bridge/mtl_command_queue.h
+@@ -9,6 +9,7 @@
+ 
+ #include "mtl_types.h"
+ 
++#include <stdbool.h>
+ #include <stdint.h>
+ 
+ /* MTL4CommitOptions */
+@@ -29,6 +30,8 @@ void mtl_command_queue_remove_residency_set(mtl_command_queue *cmd_queue,
+ 
+ void mtl_signal_event(mtl_command_queue *queue, mtl_event *event,
+                       uint64_t value);
++void mtl_trace_metalfx_overlap(mtl_command_queue *queue, uint64_t job);
++void mtl_trace_metalfx_frame(bool frame);
+ void mtl_wait_for_event(mtl_command_queue *queue, mtl_event *event,
+                         uint64_t value);
+ 
+@@ -42,4 +45,4 @@ void mtl_command_queue_wait_for_drawable(mtl_command_queue *queue,
+ void mtl_command_queue_signal_drawable(mtl_command_queue *queue,
+                                        void *drawable);
+ 
+-#endif /* MTL_COMMAND_QUEUE_H */
+\ No newline at end of file
++#endif /* MTL_COMMAND_QUEUE_H */
+diff --git a/src/kosmickrisp/bridge/mtl_command_queue.m b/src/kosmickrisp/bridge/mtl_command_queue.m
+index c8ed5bb..57fa9da 100644
+--- a/src/kosmickrisp/bridge/mtl_command_queue.m
++++ b/src/kosmickrisp/bridge/mtl_command_queue.m
+@@ -8,6 +8,28 @@
+ 
+ #include <Metal/MTLDevice.h>
+ #include <Metal/MTLCommandQueue.h>
++#include <stdio.h>
++
++static _Thread_local mtl_command_queue *metalfx_trace_queue;
++static _Thread_local uint64_t metalfx_trace_job;
++static _Thread_local unsigned metalfx_trace_ordinal;
++static _Thread_local unsigned metalfx_trace_limit;
++static _Thread_local bool metalfx_trace_game_frame;
++
++void
++mtl_trace_metalfx_frame(bool frame)
++{
++   metalfx_trace_game_frame = frame;
++}
++
++void
++mtl_trace_metalfx_overlap(mtl_command_queue *queue, uint64_t job)
++{
++   metalfx_trace_queue = queue;
++   metalfx_trace_job = job;
++   metalfx_trace_ordinal = 0;
++   metalfx_trace_limit = 10;
++}
+ 
+ /* MTL4CommitOptions */
+ mtl_commit_options *
+@@ -105,6 +127,16 @@
+       id<MTL4CommandQueue> q = (id<MTL4CommandQueue>)queue;
+       id<MTL4CommandBuffer> *cmds = (id<MTL4CommandBuffer> *)command_buffers;
+       MTL4CommitOptions *opt = (MTL4CommitOptions *)options;
++      if (opt && queue == metalfx_trace_queue && metalfx_trace_ordinal < metalfx_trace_limit) {
++         const unsigned ordinal = ++metalfx_trace_ordinal;
++         const uint64_t job = metalfx_trace_job;
++         const bool game_frame = metalfx_trace_game_frame;
++         [opt addFeedbackHandler:^(id<MTL4CommitFeedback> feedback) {
++            if (!feedback.error)
++               fprintf(stderr, "METALFX TIMELINE VK job=%llu ordinal=%u game=%d start=%.9f end=%.9f\n",
++                       (unsigned long long)job, ordinal, game_frame, feedback.GPUStartTime, feedback.GPUEndTime);
++         }];
++      }
+       [q commit:cmds count:count options:opt];
+    }
+ }
+diff --git a/src/kosmickrisp/bridge/stubs/mtl_command_queue.c b/src/kosmickrisp/bridge/stubs/mtl_command_queue.c
+index e5687e5..952298f 100644
+--- a/src/kosmickrisp/bridge/stubs/mtl_command_queue.c
++++ b/src/kosmickrisp/bridge/stubs/mtl_command_queue.c
+@@ -44,6 +44,16 @@ mtl_signal_event(mtl_command_queue *queue, mtl_event *event, uint64_t value)
+ {
+ }
+ 
++void
++mtl_trace_metalfx_overlap(mtl_command_queue *queue, uint64_t job)
++{
++}
++
++void
++mtl_trace_metalfx_frame(bool frame)
++{
++}
++
+ void
+ mtl_wait_for_event(mtl_command_queue *queue, mtl_event *event, uint64_t value)
+ {
+diff --git a/src/kosmickrisp/vulkan/kk_image.c b/src/kosmickrisp/vulkan/kk_image.c
+index dd4ad75..7e9b528 100644
+--- a/src/kosmickrisp/vulkan/kk_image.c
++++ b/src/kosmickrisp/vulkan/kk_image.c
+@@ -7,6 +7,19 @@
+ 
+ #include "kk_image.h"
+ 
++/* Private same-process interop for the iterationRP MetalFX client. The caller
++ * owns the VkImage and must synchronize both queues before accessing it. */
++PUBLIC mtl_texture *kk_iterationrp_metal_texture(VkImage handle);
++
++PUBLIC mtl_texture *
++kk_iterationrp_metal_texture(VkImage handle)
++{
++   VK_FROM_HANDLE(kk_image, image, handle);
++   if (!image || image->plane_count != 1)
++      return NULL;
++   return image->planes[0].mtl_handle;
++}
++
+ #include "kk_device.h"
+ #include "kk_device_memory.h"
+ #include "kk_entrypoints.h"
+@@ -21,6 +34,42 @@
+ #include "vk_format.h"
+ #include "wsi_common_private.h"
+ 
++/* Same-process experimental synchronization for an FX queue consuming the
++ * completed Vulkan copy without delaying subsequent Vulkan submissions. */
++PUBLIC bool kk_metalfx_signal_vulkan_queue(VkImage handle, mtl_event *event, uint64_t value);
++PUBLIC bool kk_metalfx_trace_vulkan_queue(VkImage handle, mtl_event *event, uint64_t value);
++PUBLIC void kk_metalfx_trace_vulkan_frame(bool frame);
++
++PUBLIC bool
++kk_metalfx_signal_vulkan_queue(VkImage handle, mtl_event *event, uint64_t value)
++{
++   VK_FROM_HANDLE(kk_image, image, handle);
++   if (!image || !event)
++      return false;
++   struct kk_device *device = container_of(image->vk.base.device, struct kk_device, vk);
++   if (!device->has_queue || device->queue.vk.submit.mode != VK_QUEUE_SUBMIT_MODE_IMMEDIATE)
++      return false;
++   mtl_signal_event(device->queue.mtl_handle, event, value);
++   return true;
++}
++
++PUBLIC bool
++kk_metalfx_trace_vulkan_queue(VkImage handle, mtl_event *event, uint64_t value)
++{
++   if (!kk_metalfx_signal_vulkan_queue(handle, event, value))
++      return false;
++   VK_FROM_HANDLE(kk_image, image, handle);
++   struct kk_device *device = container_of(image->vk.base.device, struct kk_device, vk);
++   mtl_trace_metalfx_overlap(device->queue.mtl_handle, value);
++   return true;
++}
++
++PUBLIC void
++kk_metalfx_trace_vulkan_frame(bool frame)
++{
++   mtl_trace_metalfx_frame(frame);
++}
++
+ static bool
+ vk_format_is_bc(VkFormat format)
+ {
+diff --git a/src/vulkan/wsi/wsi_common_metal_layer.m b/src/vulkan/wsi/wsi_common_metal_layer.m
+index 6308d70..f0c24b4 100644
+--- a/src/vulkan/wsi/wsi_common_metal_layer.m
++++ b/src/vulkan/wsi/wsi_common_metal_layer.m
+@@ -10,6 +10,160 @@
+ 
+ #import <QuartzCore/CAMetalLayer.h>
+ #import <Metal/Metal.h>
++#include <dispatch/dispatch.h>
++#include <stdatomic.h>
++
++@interface KKIterationPresent : NSObject {
++@public
++   dispatch_semaphore_t complete;
++   CFTimeInterval presented_at;
++}
++@end
++
++@implementation KKIterationPresent
++- (instancetype)init
++{
++   self = [super init];
++   if (self)
++      complete = dispatch_semaphore_create(0);
++   return self;
++}
++
++- (void)dealloc
++{
++   dispatch_release(complete);
++   [super dealloc];
++}
++@end
++
++@interface KKMetalFxImmediatePair : NSObject {
++@public
++   CFTimeInterval generated_submitted_at;
++   CFTimeInterval generated_presented_at;
++   CFTimeInterval real_presented_at;
++   atomic_uint outcomes;
++}
++@end
++
++@implementation KKMetalFxImmediatePair
++@end
++
++/* A token only applies to the next synchronous WSI present on this thread. */
++static _Thread_local KKIterationPresent *iteration_present;
++static _Thread_local KKIterationPresent *iteration_pair;
++static _Thread_local KKMetalFxImmediatePair *metalfx_immediate_pair;
++static _Thread_local unsigned iteration_present_kind;
++static _Thread_local double iteration_present_duration;
++static _Thread_local CFTimeInterval iteration_next_present;
++static _Thread_local CFTimeInterval metalfx_generated_request;
++static _Atomic uint64_t iteration_displayed[2];
++enum {
++   METALFX_PRESENT_REAL_WITH_DEADLINE = 6,
++   METALFX_PRESENT_REAL_AFTER_ASYNC_DELAY = 7,
++   METALFX_PRESENT_REAL_AFTER_GENERATED_REQUEST = 8,
++};
++enum metalfx_present_stat {
++   METALFX_GEN_SUBMITTED,
++   METALFX_GEN_ZERO_TIME,
++   METALFX_REAL_SUBMITTED,
++   METALFX_REAL_ZERO_TIME,
++   METALFX_IMMEDIATE_PAIRED,
++   METALFX_IMMEDIATE_PAIRED_NS,
++   METALFX_IMMEDIATE_RESOLVED,
++   METALFX_IMMEDIATE_REAL_ONLY,
++   METALFX_IMMEDIATE_BOTH_SHOWN,
++   METALFX_IMMEDIATE_SHOWN_GAP_NS,
++   METALFX_IMMEDIATE_REVERSED,
++   METALFX_PRESENT_STAT_COUNT,
++};
++static _Atomic uint64_t metalfx_present_stats[METALFX_PRESENT_STAT_COUNT];
++PUBLIC void *kk_iterationrp_begin_present(void);
++PUBLIC bool kk_iterationrp_wait_present(void *opaque, uint64_t timeout_ns);
++PUBLIC void kk_iterationrp_schedule_present(unsigned kind, double duration);
++PUBLIC uint64_t kk_iterationrp_displayed(unsigned index);
++PUBLIC uint64_t kk_metalfx_present_stat(unsigned index);
++
++PUBLIC uint64_t
++kk_metalfx_present_stat(unsigned index)
++{
++   return index < METALFX_PRESENT_STAT_COUNT ?
++      atomic_load_explicit(&metalfx_present_stats[index], memory_order_relaxed) : 0;
++}
++
++static void
++metalfx_record_immediate_pair(KKMetalFxImmediatePair *pair, unsigned kind, CFTimeInterval presented_at)
++{
++   enum { REAL_DONE = 1, GENERATED_DONE = 2, REAL_SHOWN = 4, GENERATED_SHOWN = 8 };
++   unsigned flags = kind ? GENERATED_DONE : REAL_DONE;
++   if (kind)
++      pair->generated_presented_at = presented_at;
++   else
++      pair->real_presented_at = presented_at;
++   if (presented_at > 0.0)
++      flags |= kind ? GENERATED_SHOWN : REAL_SHOWN;
++   const unsigned outcomes = atomic_fetch_or_explicit(&pair->outcomes, flags, memory_order_acq_rel) | flags;
++   if ((outcomes & (REAL_DONE | GENERATED_DONE)) == (REAL_DONE | GENERATED_DONE)) {
++      atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_RESOLVED], 1, memory_order_relaxed);
++      if ((outcomes & (REAL_SHOWN | GENERATED_SHOWN)) == REAL_SHOWN)
++         atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_REAL_ONLY], 1, memory_order_relaxed);
++      if ((outcomes & (REAL_SHOWN | GENERATED_SHOWN)) == (REAL_SHOWN | GENERATED_SHOWN)) {
++         const CFTimeInterval separation = pair->real_presented_at - pair->generated_presented_at;
++         atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_BOTH_SHOWN], 1, memory_order_relaxed);
++         if (separation >= 0.0)
++            atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_SHOWN_GAP_NS],
++                                      (uint64_t)(separation * NSEC_PER_SEC), memory_order_relaxed);
++         else
++            atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_REVERSED], 1, memory_order_relaxed);
++      }
++   }
++}
++
++PUBLIC void
++kk_iterationrp_schedule_present(unsigned kind, double duration)
++{
++   if (kind == 5 && iteration_pair) {
++      [iteration_pair release];
++      iteration_pair = nil;
++   }
++   if (kind == 5 && metalfx_immediate_pair) {
++      [metalfx_immediate_pair release];
++      metalfx_immediate_pair = nil;
++   }
++   if (kind == 5)
++      metalfx_generated_request = 0.0;
++   iteration_present_kind = kind;
++   iteration_present_duration = duration;
++}
++
++PUBLIC uint64_t
++kk_iterationrp_displayed(unsigned index)
++{
++   return index < 2 ? atomic_load_explicit(&iteration_displayed[index], memory_order_relaxed) : 0;
++}
++
++PUBLIC void *
++kk_iterationrp_begin_present(void)
++{
++   assert(!iteration_present);
++   iteration_present = [KKIterationPresent new];
++   return iteration_present;
++}
++
++PUBLIC bool
++kk_iterationrp_wait_present(void *opaque, uint64_t timeout_ns)
++{
++   KKIterationPresent *token = opaque;
++   if (iteration_present == token) {
++      iteration_present = nil;
++      [token release];
++      return false;
++   }
++   const long result = dispatch_semaphore_wait(token->complete,
++      dispatch_time(DISPATCH_TIME_NOW, timeout_ns));
++   const bool shown = result == 0 && token->presented_at > 0.0;
++   [token release];
++   return shown;
++}
+ 
+ void
+ wsi_metal_layer_size(const CAMetalLayer *metal_layer,
+@@ -363,7 +517,117 @@
+ {
+    @autoreleasepool {
+       id<CAMetalDrawable> drawable = [(id<CAMetalDrawable>)*drawable_ptr autorelease];
+-      [drawable present];
++      const unsigned scheduled = iteration_present_kind;
++      const unsigned kind = iteration_present || scheduled == 2 || scheduled == 3 ? 1 : 0;
++      const double duration = iteration_present_duration;
++      if (scheduled == 2 && duration == 0.0)
++         metalfx_generated_request = CACurrentMediaTime();
++      iteration_present_kind = 0;
++      iteration_present_duration = 0.0;
++      if (iteration_present) {
++         KKIterationPresent *token = iteration_present;
++         iteration_present = nil;
++         [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
++            token->presented_at = shown.presentedTime;
++            dispatch_semaphore_signal(token->complete);
++         }];
++      }
++      KKMetalFxImmediatePair *measure_pair = nil;
++      if (scheduled == 2 && duration == 0.0 && getenv("METALFX_PRESENT_TRACE")) {
++         [metalfx_immediate_pair release];
++         metalfx_immediate_pair = [KKMetalFxImmediatePair new];
++         metalfx_immediate_pair->generated_submitted_at = CACurrentMediaTime();
++         atomic_init(&metalfx_immediate_pair->outcomes, 0);
++         measure_pair = metalfx_immediate_pair;
++      } else if (metalfx_immediate_pair) {
++         KKMetalFxImmediatePair *previous = [metalfx_immediate_pair autorelease];
++         metalfx_immediate_pair = nil;
++         if ((scheduled == 1 && duration == 0.0) || scheduled == METALFX_PRESENT_REAL_WITH_DEADLINE ||
++             scheduled == METALFX_PRESENT_REAL_AFTER_ASYNC_DELAY ||
++             scheduled == METALFX_PRESENT_REAL_AFTER_GENERATED_REQUEST) {
++            measure_pair = previous;
++            uint64_t elapsed = (CACurrentMediaTime() - previous->generated_submitted_at) * NSEC_PER_SEC;
++            atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_PAIRED], 1, memory_order_relaxed);
++            atomic_fetch_add_explicit(&metalfx_present_stats[METALFX_IMMEDIATE_PAIRED_NS], elapsed, memory_order_relaxed);
++         }
++      }
++      const unsigned submitted_index = kind ? METALFX_GEN_SUBMITTED : METALFX_REAL_SUBMITTED;
++      const unsigned zero_index = kind ? METALFX_GEN_ZERO_TIME : METALFX_REAL_ZERO_TIME;
++      atomic_fetch_add_explicit(&metalfx_present_stats[submitted_index], 1, memory_order_relaxed);
++      [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
++         const CFTimeInterval presented_at = shown.presentedTime;
++         const bool visible = presented_at > 0.0;
++         if (visible)
++            atomic_fetch_add_explicit(&iteration_displayed[kind], 1, memory_order_relaxed);
++         else
++            atomic_fetch_add_explicit(&metalfx_present_stats[zero_index], 1, memory_order_relaxed);
++         if (measure_pair)
++            metalfx_record_immediate_pair(measure_pair, kind, presented_at);
++      }];
++      if (scheduled == 3) {
++         /* At low render rates, the compositor can coalesce a pair queued in
++          * the same turn. Let the generated drawable signal the real one. */
++         [iteration_pair release];
++         KKIterationPresent *pair = [KKIterationPresent new];
++         iteration_pair = pair;
++         [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
++            pair->presented_at = shown.presentedTime;
++            dispatch_semaphore_signal(pair->complete);
++         }];
++         iteration_next_present = 0.0;
++         [drawable present];
++      } else if (scheduled == 4 && iteration_pair) {
++         static dispatch_once_t queue_once;
++         static dispatch_queue_t queue;
++         dispatch_once(&queue_once, ^{
++            queue = dispatch_queue_create("org.mesa.metalfx-present", DISPATCH_QUEUE_SERIAL);
++         });
++         KKIterationPresent *pair = iteration_pair;
++         iteration_pair = nil;
++         dispatch_async(queue, ^{
++            long result = dispatch_semaphore_wait(pair->complete,
++               dispatch_time(DISPATCH_TIME_NOW, 75 * NSEC_PER_MSEC));
++            if (result == 0 && pair->presented_at > 0.0)
++               [drawable presentAtTime:pair->presented_at + duration];
++            else
++               [drawable present];
++         });
++         [pair release];
++      } else if (scheduled == METALFX_PRESENT_REAL_WITH_DEADLINE) {
++         /* Unpaced rendering uses a deadline for this real frame only. */
++         iteration_next_present = 0.0;
++         [drawable presentAtTime:CACurrentMediaTime() + duration];
++      } else if (scheduled == METALFX_PRESENT_REAL_AFTER_ASYNC_DELAY) {
++         iteration_next_present = 0.0;
++         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(duration * NSEC_PER_SEC)),
++                        dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
++            [drawable present];
++         });
++      } else if (scheduled == METALFX_PRESENT_REAL_AFTER_GENERATED_REQUEST) {
++         iteration_next_present = 0.0;
++         const CFTimeInterval remaining = metalfx_generated_request + duration - CACurrentMediaTime();
++         metalfx_generated_request = 0.0;
++         if (remaining > 0.0) {
++            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(remaining * NSEC_PER_SEC)),
++                           dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
++               [drawable present];
++            });
++         } else {
++            [drawable present];
++         }
++      } else if (scheduled && duration > 0.0) {
++         const CFTimeInterval now = CACurrentMediaTime();
++         /* Give each drawable its own deadline. Two relative minimum-duration
++          * requests can both use the same last visible frame on an immediate layer. */
++         CFTimeInterval earliest = scheduled == 1 ? now + duration : now;
++         if (earliest < iteration_next_present)
++            earliest = iteration_next_present;
++         iteration_next_present = earliest + duration;
++         [drawable presentAtTime:earliest];
++      } else {
++         iteration_next_present = 0.0;
++         [drawable present];
++      }
+ 
+       *drawable_ptr = nil;
+    }
