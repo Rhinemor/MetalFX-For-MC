@@ -1,5 +1,15 @@
 # MetalFX-For-Mac
 
+**实验预发行 / Experimental pre-release** · [直接下载 JAR / Download JAR](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar) · [SHA-256](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar.sha256)
+
+## English overview
+
+MetalFX-For-Mac adds MetalFX spatial upscaling and experimental frame generation to Minecraft 26.3 on Apple Silicon Macs. It uses NeoForge and keeps Minecraft's Vulkan rendering path through KosmicKrisp.
+
+Download the JAR above and place it in your instance's `mods/` directory. Use ARM64 Java 25. **F7** toggles frame generation and **F8** toggles upscaling. Both bindings can be changed under **Options → Controls → Key Binds → MetalFX**.
+
+Frame generation is experimental. In the documented 1.0× test scene, total presented FPS fell from 177.5 to 161.8. The seven-frame buffer adds an estimated 34 ms at about 206 rendered FPS. See the benchmark below for the test conditions.
+
 为 Apple Silicon Mac 上的 Minecraft 提供 MetalFX 空间超分和实验性插帧。游戏仍通过 Vulkan 渲染，仓库附带 KosmicKrisp 互操作补丁和适用于 NeoForge 的安装包。
 
 ## 安装和使用
