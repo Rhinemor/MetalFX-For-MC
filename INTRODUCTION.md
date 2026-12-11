@@ -1,5 +1,7 @@
 # MetalFX-For-Mac Project Introduction
 
+[English README](README.md) · [简体中文 README](README.zh-CN.md)
+
 **Experimental pre-release** · [Download JAR](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar) · [SHA-256 checksum](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar.sha256)
 
 MetalFX-For-Mac brings MetalFX spatial upscaling and experimental frame generation to Minecraft 26.3 on Apple Silicon Macs. It runs on NeoForge and retains Minecraft's Vulkan rendering path through KosmicKrisp. The mod also enables the Metal HUD.
