@@ -1,6 +1,6 @@
 # MetalFX-For-Mac
 
-[简体中文](README.zh-CN.md)
+[简体中文简介](README.zh-CN.md)
 
 **Experimental pre-release** · [Download JAR](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar) · [SHA-256 checksum](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar.sha256)
 
