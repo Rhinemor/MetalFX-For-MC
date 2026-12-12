@@ -2,7 +2,7 @@
 
 [简体中文简介](README.zh-CN.md)
 
-**Experimental pre-release** · [Download JAR](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar) · [SHA-256 checksum](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar.sha256)
+**Experimental pre-release** · [Download JAR](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar) · [SHA-256 checksum](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar.sha256)
 
 > [!WARNING]
 > **With shaders off, frame generation reduced total displayed FPS in testing.** At 1.0× and 3024×1842 with VSync off, total displayed FPS fell from **177.5 to 161.8 (−8.8%)**. Press **F7** to turn frame generation off when playing without shaders.
