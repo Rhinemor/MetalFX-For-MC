@@ -2,7 +2,7 @@
 
 [English](README.md) · [项目简介](INTRODUCTION.md)
 
-**实验预发行** · [直接下载 JAR](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar) · [SHA-256 校验值](https://github.com/Rhinemor/MetalFX-For-Mac/releases/download/v1.2.7-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.7-experimental.jar.sha256)
+**实验预发行** · [直接下载 JAR](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar) · [SHA-256 校验值](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar.sha256)
 
 > [!WARNING]
 > **关闭光影时，插帧实测为负提升。** 在 1.0×、3024×1842、垂直同步关闭的测试中，开启插帧后总上屏帧率从 **177.5 降到 161.8 FPS（−8.8%）**。关闭光影游玩时建议按 **F7** 关闭插帧。
