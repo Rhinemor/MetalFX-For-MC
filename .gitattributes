@@ -1,0 +1,2 @@
+# A blank context line in unified diffs consists of a single space.
+ports/*.patch whitespace=-blank-at-eol

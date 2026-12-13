@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Properties;
-import net.neoforged.fml.loading.FMLPaths;
 
 final class Options {
     static final int AUTO = 0;
@@ -49,7 +48,7 @@ final class Options {
     private Options() {}
 
     private static Path file() {
-        return FMLPaths.CONFIGDIR.get().resolve("metalfx.properties");
+        return LoaderPaths.config().resolve("metalfx.properties");
     }
 
     private static Settings load() {

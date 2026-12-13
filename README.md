@@ -2,22 +2,24 @@
 
 [简体中文简介](README.zh-CN.md)
 
-**Experimental pre-release** · [Download JAR](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar) · [SHA-256 checksum](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar.sha256)
+**1.3.0 experimental** · Minecraft 26.2 / 26.3 / 26.4 · Fabric with Fabric API or NeoForge · Vulkan only
+
+[Download JARs and SHA-256 checksums](https://github.com/Rhinemor/MetalFX-For-MC/releases/tag/v1.3.0-experimental)
 
 > [!WARNING]
 > **With shaders off, frame generation reduced total displayed FPS in testing.** At 1.0× and 3024×1842 with VSync off, total displayed FPS fell from **177.5 to 161.8 (−8.8%)**. Press **F7** to turn frame generation off when playing without shaders.
 
 ## Overview
 
-MetalFX-For-Mac adds MetalFX spatial upscaling and experimental frame generation to Minecraft 26.3 on Apple Silicon Macs. It runs on NeoForge and retains Minecraft's Vulkan rendering path through KosmicKrisp. This repository includes the KosmicKrisp interoperability patch and provides a downloadable NeoForge JAR.
+MetalFX-For-Mac provides MetalFX spatial upscaling and experimental frame generation on Apple Silicon using the bundled KosmicKrisp Vulkan driver.
 
 See the [project introduction](INTRODUCTION.md) for a standalone overview.
 
 ## Installation and use
 
-1. Use an Apple Silicon Mac, ARM64 Java 25, and a Minecraft 26.3 NeoForge client. The tested combination was Apple M6, macOS 27.3, Minecraft 26.3, and NeoForge 26.3.0.119. Frame generation requires MetalFX Frame Interpolation support from macOS and the GPU.
-2. Download the experimental JAR from [Releases](https://github.com/Rhinemor/MetalFX-For-Mac/releases) and place it in the target instance's `mods/` directory. Move any older MetalFX JAR out of that directory first.
-3. Launch Minecraft and open the MetalFX settings from the game settings or the mod list. By default, **F7** toggles frame generation and **F8** toggles upscaling. Change either shortcut under **Options → Controls → Key Binds → MetalFX**.
+1. Use Apple Silicon and ARM64 Java 25. Place one JAR matching your game version and loader in `mods/`, removing older versions first. Fabric also requires the matching Fabric API. Frame generation requires MetalFX Frame Interpolation support from macOS and the GPU.
+2. Select Vulkan in Video Settings and restart, or pass `--graphicsBackend vulkan` as a game argument. The OpenGL-only 26.1 series is excluded. On 26.2, solid polygons replace unsupported wireframe rendering.
+3. Open MetalFX Settings from Options. **F7** toggles frame generation and **F8** toggles upscaling. Both shortcuts can be reassigned in Key Binds.
 
 The render scale ranges from `0.2×` to `2.0×`. Below `1.0×`, enabling upscaling applies MetalFX spatial scaling. At `1.0×`, the game renders at native resolution. Above `1.0×`, it uses supersampling. The mod enables the Metal HUD through the game's process environment. The experimental depth-reuse path runs at native resolution with VSync and shaders off and forced frame generation enabled.
 
@@ -49,12 +51,12 @@ The table shows averages from four alternating test runs at the same camera posi
 
 ## Build from source
 
-The build script requires ARM64 Java 25, an Xcode macOS SDK with Metal 4 and MetalFX Frame Interpolation headers, and Python 3. Use a NeoForge 26.3 client to assemble the Java compile classpath with the corresponding Minecraft, NeoForge, RenderPearl, LWJGL, Mixin, and Iris dependencies. The classpath file should contain a single line of colon-separated JAR paths.
+Use ARM64 Java 25, an Xcode SDK with Metal 4 and MetalFX Frame Interpolation headers, Python 3.11+ and patch. Supply a single colon-separated classpath containing the target client, its libraries, Mixin, Iris for compilation and the selected loader. For Fabric include the Fabric API base, key mapping and lifecycle modules. The last two arguments select loader and game version, defaulting to neoforge 26.3.
 
 ```sh
 ./build.sh /path/to/compile-classpath.txt \
   /path/to/libvulkan.1.dylib \
-  /path/to/libvulkan_kosmickrisp.dylib
+  /path/to/libvulkan_kosmickrisp.dylib fabric 26.4
 ```
 
 The JAR is written to `build/`. The release uses Vulkan Loader 1.4.363 and KosmicKrisp based on Mesa commit `145812fbcb3f88c34e038c213c721a2c0e626954`. Apply the repository's interoperability patch when building the driver. A standard Vulkan driver may lack the interoperability entry points the mod needs.

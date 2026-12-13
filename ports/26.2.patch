@@ -1,0 +1,192 @@
+--- src/metalfx/NativeMetalFx.java
++++ src/metalfx/NativeMetalFx.java
+@@ -3,20 +3,19 @@
+ import com.mojang.blaze3d.pipeline.RenderTarget;
+ import com.mojang.blaze3d.pipeline.TextureTarget;
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.renderpearl.api.commands.CommandEncoder;
+-import com.mojang.renderpearl.api.device.GpuSurface;
+-import com.mojang.renderpearl.api.device.SurfaceException;
+-import com.mojang.renderpearl.api.textures.GpuTexture;
+-import com.mojang.renderpearl.api.textures.GpuTextureView;
+-import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
++import com.mojang.blaze3d.systems.CommandEncoder;
++import com.mojang.blaze3d.systems.GpuSurface;
++import com.mojang.blaze3d.systems.SurfaceException;
++import com.mojang.blaze3d.textures.GpuTexture;
++import com.mojang.blaze3d.textures.GpuTextureView;
++import com.mojang.blaze3d.vulkan.VulkanGpuTexture;
+ import com.mojang.logging.LogUtils;
+ import java.io.IOException;
+ import java.nio.file.Path;
+ import java.util.concurrent.TimeUnit;
+ import org.lwjgl.system.Configuration;
+ import org.lwjgl.system.Platform;
+-import org.lwjgl.sdl.SDLProperties;
+-import org.lwjgl.sdl.SDLVideo;
++import org.lwjgl.glfw.GLFWNativeCocoa;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.Screenshot;
+ import net.minecraft.client.renderer.GameRenderer;
+@@ -135,6 +134,8 @@
+         }
+     }
+ 
++    public static boolean bundledRuntimeLoaded() { return runtime != null; }
++
+     public static boolean supported() {
+         var device = RenderSystem.tryGetDevice();
+         return !failed && runtime != null && device != null
+@@ -167,7 +168,7 @@
+ 
+         private PresentationTarget(String name, RenderTarget original) {
+             super(name, original.width, original.height,
+-                    original.getColorTexture().getFormat(), original.getDepthTexture().getFormat());
++                    true, original.getColorTexture().getFormat());
+         }
+ 
+         @Override
+@@ -272,7 +273,7 @@
+         if (width == full.width && height == full.height) return unscaled(full);
+         if (reduced == null) {
+             reduced = new TextureTarget("MetalFX world", width, height,
+-                    full.getColorTexture().getFormat(), full.getDepthTexture().getFormat());
++                    true, full.getColorTexture().getFormat());
+         } else if (reduced.width != width || reduced.height != height) {
+             reduced.resize(width, height);
+             loggedResize = false;
+@@ -317,16 +318,14 @@
+         if (now - refreshCheckedAt < TimeUnit.SECONDS.toNanos(1)) return;
+         refreshCheckedAt = now;
+         long handle = client.getWindow().handle();
+-        int properties = SDLVideo.SDL_GetWindowProperties(handle);
+-        long cocoaWindow = SDLProperties.SDL_GetPointerProperty(properties,
+-                SDLVideo.SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, 0);
++        long cocoaWindow = GLFWNativeCocoa.glfwGetCocoaWindow(handle);
+         int nativeRate = displayRefreshRate(cocoaWindow);
+         if (nativeRate > 0) {
+             refreshRate = nativeRate;
+             return;
+         }
+-        var mode = client.getWindow().getActiveVideoMode();
+-        refreshRate = mode != null && mode.getRefreshRate() > 0 ? Math.round(mode.getRefreshRate()) : 60;
++        var monitor = client.getWindow().findBestMonitor();
++        refreshRate = monitor == null ? 60 : monitor.currentMode().getRefreshRate();
+     }
+ 
+     private static void snapshotScene(RenderTarget scene, RenderTarget full) {
+@@ -334,16 +333,17 @@
+         boolean directDepth = scene instanceof PresentationTarget
+                 && (experimentalFrame || Boolean.getBoolean("metalfx.liveReuseDepth"));
+         var sceneSnapshot = sceneSnapshots[snapshotSlot];
+-        if (sceneSnapshot == null || sceneSnapshot.hasDepth() == directDepth) {
++        if (sceneSnapshot == null || sceneSnapshot.useDepth == directDepth) {
+             if (sceneSnapshot != null) sceneSnapshot.destroyBuffers();
+             sceneSnapshot = new TextureTarget("MetalFX scene snapshot", full.width, full.height,
+-                    full.getColorTexture().getFormat(), directDepth ? null : full.getDepthTexture().getFormat());
++                    !directDepth, full.getColorTexture().getFormat());
+             sceneSnapshots[snapshotSlot] = sceneSnapshot;
+         } else if (sceneSnapshot.width != full.width || sceneSnapshot.height != full.height) {
+             sceneSnapshot.resize(full.width, full.height);
+         }
+         frameScene = sceneSnapshot;
+-        sceneSnapshot.copyColorFrom(full);
++        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(full.getColorTexture(),
++                sceneSnapshot.getColorTexture(), 0, 0, 0, 0, 0, full.width, full.height);
+         if (scene == full && !directDepth) {
+             sceneSnapshot.copyDepthFrom(full);
+             frameDepth = sceneSnapshot.getDepthTexture();
+@@ -525,7 +525,7 @@
+                 if (generatedWritable) writableOutput.set(Boolean.TRUE);
+                 try {
+                     if (generated == null) {
+-                        generated = new TextureTarget("MetalFX interpolated frame", width, height, realFrame.texture().getFormat(), null);
++                        generated = new TextureTarget("MetalFX interpolated frame", width, height, false, realFrame.texture().getFormat());
+                     } else {
+                         generated.resize(width, height);
+                     }
+--- src/metalfx/mixin/GameRendererMixin.java
++++ src/metalfx/mixin/GameRendererMixin.java
+@@ -19,12 +19,13 @@
+     @Unique private RenderTarget metalfx$originalTarget;
+ 
+     @Inject(method = "render", at = @At(value = "INVOKE",
+-            target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/renderpearl/api/device/GpuDevice;",
++            target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/blaze3d/systems/GpuDevice;",
+             ordinal = 0))
+-    private void metalfx$startTarget(CallbackInfo ci) {
++    private void metalfx$startTarget(net.minecraft.client.DeltaTracker delta, boolean renderLevel, CallbackInfo ci) {
+         metalfx$originalTarget = mainRenderTarget;
+         mainRenderTarget = NativeMetalFx.beginPresentationTarget(mainRenderTarget,
+-                ((GameRenderer) (Object) this).gameRenderState().shouldRenderLevel);
++                renderLevel && net.minecraft.client.Minecraft.getInstance().isGameLoadFinished()
++                        && net.minecraft.client.Minecraft.getInstance().level != null);
+     }
+ 
+     @Inject(method = "render", at = @At("RETURN"))
+@@ -35,15 +36,16 @@
+     }
+ 
+     @Inject(method = "render", at = @At(value = "INVOKE",
+-            target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel()V"))
++            target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
+     private void metalfx$begin(CallbackInfo ci) {
+         metalfx$fullTarget = mainRenderTarget;
+         mainRenderTarget = NativeMetalFx.beginWorld(mainRenderTarget);
+     }
+ 
+     @Inject(method = "render", at = @At(value = "INVOKE",
+-            target = "Lnet/minecraft/client/renderer/GameRenderer;applyPostEffects()V", shift = At.Shift.AFTER))
++            target = "Lnet/minecraft/client/renderer/fog/FogRenderer;endFrame()V"))
+     private void metalfx$end(CallbackInfo ci) {
++        if (metalfx$fullTarget == null) return; // endFrame also runs on menu frames.
+         RenderTarget sceneTarget = mainRenderTarget;
+         mainRenderTarget = metalfx$fullTarget;
+         metalfx$fullTarget = null;
+--- src/metalfx/mixin/MinecraftMixin.java
++++ src/metalfx/mixin/MinecraftMixin.java
+@@ -1,8 +1,8 @@
+ package metalfx.mixin;
+ 
+-import com.mojang.renderpearl.api.commands.CommandEncoder;
+-import com.mojang.renderpearl.api.device.GpuSurface;
+-import com.mojang.renderpearl.api.textures.GpuTextureView;
++import com.mojang.blaze3d.systems.CommandEncoder;
++import com.mojang.blaze3d.systems.GpuSurface;
++import com.mojang.blaze3d.textures.GpuTextureView;
+ import metalfx.NativeMetalFx;
+ import net.minecraft.client.FramerateLimiter;
+ import net.minecraft.client.Minecraft;
+@@ -13,19 +13,19 @@
+ @Mixin(Minecraft.class)
+ abstract class MinecraftMixin {
+     @Redirect(method = "renderFrame", at = @At(value = "INVOKE",
+-            target = "Lcom/mojang/renderpearl/api/device/GpuSurface;blitFromTexture(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"))
++            target = "Lcom/mojang/blaze3d/systems/GpuSurface;blitFromTexture(Lcom/mojang/blaze3d/systems/CommandEncoder;Lcom/mojang/blaze3d/textures/GpuTextureView;)V"))
+     private void metalfx$blit(GpuSurface surface, CommandEncoder encoder, GpuTextureView realFrame) {
+         surface.blitFromTexture(encoder, NativeMetalFx.beforeBlit(realFrame, encoder));
+     }
+ 
+     @Redirect(method = "renderFrame", at = @At(value = "INVOKE",
+-            target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;submit()V"))
++            target = "Lcom/mojang/blaze3d/systems/CommandEncoder;submit()V"))
+     private void metalfx$submitRealFrame(CommandEncoder encoder) {
+         NativeMetalFx.submitRealFrame(encoder);
+     }
+ 
+     @Redirect(method = "renderFrame", at = @At(value = "INVOKE",
+-            target = "Lcom/mojang/renderpearl/api/device/GpuSurface;present()V"))
++            target = "Lcom/mojang/blaze3d/systems/GpuSurface;present()V"))
+     private void metalfx$present(GpuSurface surface) {
+         NativeMetalFx.present(surface);
+     }
+--- src/metalfx/mixin/VulkanGpuTextureMixin.java
++++ src/metalfx/mixin/VulkanGpuTextureMixin.java
+@@ -1,6 +1,6 @@
+ package metalfx.mixin;
+ 
+-import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
++import com.mojang.blaze3d.vulkan.VulkanGpuTexture;
+ import metalfx.NativeMetalFx;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;

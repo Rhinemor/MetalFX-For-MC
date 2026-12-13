@@ -1,0 +1,35 @@
+--- src/metalfx/MetalFxScreen.java
++++ src/metalfx/MetalFxScreen.java
+@@ -71,7 +71,7 @@
+                 .bounds(x, y + 144, 210, 20).build());
+     }
+ 
+-    private <T> void save(CycleButton<T> button, T previous, Options.Settings settings) {
++    private <T> void save(net.minecraft.client.gui.components.AbstractCycleButton<T> button, T previous, Options.Settings settings) {
+         if (!save(settings)) button.setValue(previous);
+     }
+ 
+@@ -165,8 +165,8 @@
+     }
+ 
+     @Override
+-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+-        super.extractRenderState(graphics, mouseX, mouseY, delta);
++    public void extractRenderState(GuiGraphicsExtractor graphics) {
++        super.extractRenderState(graphics);
+         int y = Math.max(27, height / 2 - 73);
+         graphics.centeredText(font, title, width / 2, y - 25, 0xFFFFFFFF);
+         graphics.centeredText(font, NativeMetalFx.frameGenerationStatus(), width / 2, y + 125, 0xFFCFCFCF);
+--- src/metalfx/mixin/GameRendererMixin.java
++++ src/metalfx/mixin/GameRendererMixin.java
+@@ -18,8 +18,8 @@
+     @Unique private RenderTarget metalfx$fullTarget;
+     @Unique private RenderTarget metalfx$originalTarget;
+ 
+-    @Inject(method = "render", at = @At(value = "INVOKE",
+-            target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/renderpearl/api/device/GpuDevice;",
++    @Inject(method = "render", at = @At(value = "FIELD",
++            target = "Lnet/minecraft/client/renderer/GameRenderer;globalSettingsUniform:Lnet/minecraft/client/renderer/GlobalSettingsUniform;",
+             ordinal = 0))
+     private void metalfx$startTarget(CallbackInfo ci) {
+         metalfx$originalTarget = mainRenderTarget;

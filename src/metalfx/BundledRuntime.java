@@ -11,7 +11,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Properties;
-import net.neoforged.fml.loading.FMLPaths;
 
 final class BundledRuntime {
     static final String LOADER = "libvulkan.1.dylib";
@@ -30,7 +29,7 @@ final class BundledRuntime {
         }
         String id = manifest.getProperty("id");
         if (id == null || !id.matches("[0-9a-f]{24}")) throw new IOException("Invalid MetalFX runtime identifier");
-        Path root = FMLPaths.GAMEDIR.get().toAbsolutePath().resolve(".metalfx/macos-arm64-" + id);
+        Path root = LoaderPaths.game().toAbsolutePath().resolve(".metalfx/macos-arm64-" + id);
         Files.createDirectories(root);
         for (String file : FILES) {
             Path target = root.resolve(file);

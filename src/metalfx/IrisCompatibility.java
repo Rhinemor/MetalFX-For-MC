@@ -4,7 +4,6 @@ import java.util.Locale;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
-import net.neoforged.fml.ModList;
 import org.joml.Matrix4fc;
 
 final class IrisCompatibility {
@@ -13,15 +12,15 @@ final class IrisCompatibility {
     private IrisCompatibility() {}
 
     static boolean iterationRpActive() {
-        return ModList.get().isLoaded("iris") && Adapter.iterationRpActive();
+        return LoaderPaths.iris() && Adapter.iterationRpActive();
     }
 
     static boolean shaderPackActive() {
-        return ModList.get().isLoaded("iris") && Adapter.shaderPackActive();
+        return LoaderPaths.iris() && Adapter.shaderPackActive();
     }
 
     static CameraMatrices cameraMatrices() {
-        return ModList.get().isLoaded("iris") ? Adapter.cameraMatrices() : null;
+        return LoaderPaths.iris() ? Adapter.cameraMatrices() : null;
     }
 
     private static class Adapter {

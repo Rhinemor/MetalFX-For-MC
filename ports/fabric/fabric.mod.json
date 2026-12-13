@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "metalfx",
+  "version": "MOD_VERSION",
+  "name": "MetalFX for Minecraft",
+  "environment": "client",
+  "license": "MIT",
+  "entrypoints": {"client": ["metalfx.MetalFxMod"]},
+  "mixins": ["metalfx.mixins.json"],
+  "depends": {"fabricloader": ">=0.19.5", "fabric-api": "*", "minecraft": "=MC_VERSION", "java": ">=25"}
+}

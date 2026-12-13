@@ -2,20 +2,22 @@
 
 [English](README.md) · [项目简介](INTRODUCTION.md)
 
-**实验预发行** · [直接下载 JAR](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar) · [SHA-256 校验值](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.2.8-experimental/metalfx-neoforge-26.3-macos-arm64-1.2.8-experimental.jar.sha256)
+**1.3.0 实验版** · Minecraft 26.2 / 26.3 / 26.4 · Fabric + Fabric API 或 NeoForge · 仅限 Vulkan
+
+[下载对应版本的 JAR 和 SHA-256 校验文件](https://github.com/Rhinemor/MetalFX-For-MC/releases/tag/v1.3.0-experimental)
 
 > [!WARNING]
 > **关闭光影时，插帧实测为负提升。** 在 1.0×、3024×1842、垂直同步关闭的测试中，开启插帧后总上屏帧率从 **177.5 降到 161.8 FPS（−8.8%）**。关闭光影游玩时建议按 **F7** 关闭插帧。
 
 ## 项目概述
 
-MetalFX-For-Mac 为 Apple Silicon Mac 上的 Minecraft 26.3 提供 MetalFX 空间超分和实验性插帧。模组基于 NeoForge，并通过 KosmicKrisp 保留 Minecraft 的 Vulkan 渲染路径。仓库提供 KosmicKrisp 互操作补丁和可直接下载的 NeoForge JAR。
+MetalFX-For-Mac 通过内置的 KosmicKrisp Vulkan 驱动为 Apple Silicon Mac 提供 MetalFX 空间超分和实验性插帧。
 
 ## 安装和使用
 
-1. 使用 Apple Silicon Mac、ARM64 Java 25 和 Minecraft 26.3 的 NeoForge 客户端。已验证的组合为 Apple M6、macOS 27.3、Minecraft 26.3 与 NeoForge 26.3.0.119。插帧需要系统和 GPU 支持 MetalFX Frame Interpolation。
-2. 在 [Releases](https://github.com/Rhinemor/MetalFX-For-Mac/releases) 下载实验版 JAR，放进目标实例的 `mods/`。已有旧版 MetalFX 时先移出旧 JAR。
-3. 启动后在游戏设置或模组列表打开 MetalFX 设置。默认 **F7** 开关插帧，**F8** 开关超分。在「设置 → 控制 → 按键绑定 → MetalFX」可更改两项按键。
+1. 使用 Apple Silicon Mac 和 ARM64 Java 25。根据 Minecraft 版本和加载器选择一个 JAR，放进实例的 `mods/`，先移出旧版。Fabric 还需安装匹配游戏版本的 Fabric API。插帧需要系统和 GPU 支持 MetalFX Frame Interpolation。
+2. 在视频设置中选择 Vulkan 并重启，或使用游戏参数 `--graphicsBackend vulkan`。26.1 系列仅有 OpenGL，未提供适配。26.2 使用实心多边形回退，线框调试显示受限。
+3. 在游戏选项中打开 MetalFX 设置。**F7** 开关插帧，**F8** 开关超分。两项均可在按键绑定中修改。
 
 渲染倍率可在 `0.2×` 到 `2.0×` 之间调整。低于 `1.0×` 时开启超分可应用 MetalFX 空间放大，`1.0×` 保持目标分辨率原生渲染，高于 `1.0×` 使用超采样。此模组通过进程环境开启 Metal HUD。实验性的深度复用插帧路径在原生分辨率、垂直同步关闭、光影关闭和「强制插帧」模式下工作。
 
@@ -47,12 +49,12 @@ MetalFX-For-Mac 为 Apple Silicon Mac 上的 Minecraft 26.3 提供 MetalFX 空�
 
 ## 从源码构建
 
-构建脚本需要 ARM64 Java 25、带 Metal 4 与 MetalFX Frame Interpolation 头文件的 Xcode macOS SDK，以及 Python 3。用 NeoForge 26.3 客户端提供 Java 编译类路径，包含 Minecraft、NeoForge、RenderPearl、LWJGL、Mixin 和 Iris 的相应依赖。类路径文件为一行以冒号分隔的 JAR 路径。
+需要 ARM64 Java 25、带 Metal 4 和 MetalFX 插帧头文件的 Xcode SDK、Python 3.11+ 及 patch。类路径文件为一行，以冒号分隔，包含目标版本的客户端与依赖、Mixin、Iris 编译依赖及对应加载器。Fabric 需包含 Fabric API 的 base、key mapping 和 lifecycle 模块。最后两个参数为加载器和游戏版本，省略时使用 neoforge 26.3。
 
 ```sh
 ./build.sh /path/to/compile-classpath.txt \
   /path/to/libvulkan.1.dylib \
-  /path/to/libvulkan_kosmickrisp.dylib
+  /path/to/libvulkan_kosmickrisp.dylib fabric 26.4
 ```
 
 JAR 输出到 `build/`。发行版使用 Vulkan Loader 1.4.363，以及基于 Mesa 提交 `145812fbcb3f88c34e038c213c721a2c0e626954` 的 KosmicKrisp。构建驱动时请应用仓库中的互操作补丁。用普通 Vulkan 驱动替换时，模组所需的互操作入口可能缺失。

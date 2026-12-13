@@ -6,39 +6,17 @@ import java.io.IOException;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
 
-@Mod(value = "metalfx", dist = Dist.CLIENT)
-public final class MetalFxMod {
-    private static final KeyMapping.Category CATEGORY =
-            new KeyMapping.Category(Identifier.fromNamespaceAndPath("metalfx", "controls"));
+final class Controls {
+    final KeyMapping toggleFrameGeneration;
+    final KeyMapping toggleUpscale;
 
-    private final KeyMapping toggleFrameGeneration =
-            new KeyMapping("key.metalfx.toggle_frame_generation", InputConstants.KEY_F7, CATEGORY);
-    private final KeyMapping toggleUpscale =
-            new KeyMapping("key.metalfx.toggle_upscale", InputConstants.KEY_F8, CATEGORY);
-
-    public MetalFxMod(ModContainer container) {
-        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new MetalFxScreen(parent));
-        container.getEventBus().addListener(this::registerKeys);
-        NeoForge.EVENT_BUS.addListener(this::handleKeys);
+    Controls(KeyMapping.Category category) {
+        toggleFrameGeneration = new KeyMapping("key.metalfx.toggle_frame_generation", InputConstants.KEY_F7, category);
+        toggleUpscale = new KeyMapping("key.metalfx.toggle_upscale", InputConstants.KEY_F8, category);
     }
 
-    private void registerKeys(RegisterKeyMappingsEvent event) {
-        event.registerCategory(CATEGORY);
-        event.register(toggleFrameGeneration);
-        event.register(toggleUpscale);
-    }
-
-    private void handleKeys(ClientTickEvent.Post event) {
-        var client = Minecraft.getInstance();
+    void tick(Minecraft client) {
         boolean playing = client.player != null && client.gui.screen() == null && client.gui.overlay() == null;
         while (toggleFrameGeneration.consumeClick()) {
             if (playing) {

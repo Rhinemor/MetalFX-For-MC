@@ -3,7 +3,7 @@ loaderVersion="*"
 license="MIT; bundled native components have separate notices"
 [[mods]]
 modId="metalfx"
-version="1.2.8-experimental"
+version="1.3.0-experimental"
 displayName="MetalFX for Minecraft"
 [[mixins]]
 config="metalfx.mixins.json"
