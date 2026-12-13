@@ -7,16 +7,19 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-final class Controls {
-    final KeyMapping toggleFrameGeneration;
-    final KeyMapping toggleUpscale;
+public final class Controls implements metalfx.ClientPort {
+    private final KeyMapping toggleFrameGeneration;
+    private final KeyMapping toggleUpscale;
 
-    Controls(KeyMapping.Category category) {
+    public Controls(KeyMapping.Category category) {
         toggleFrameGeneration = new KeyMapping("key.metalfx.toggle_frame_generation", InputConstants.KEY_F7, category);
         toggleUpscale = new KeyMapping("key.metalfx.toggle_upscale", InputConstants.KEY_F8, category);
     }
 
-    void tick(Minecraft client) {
+    @Override public KeyMapping frameKey() { return toggleFrameGeneration; }
+    @Override public KeyMapping upscaleKey() { return toggleUpscale; }
+
+    @Override public void tick(Minecraft client) {
         boolean playing = client.player != null && client.gui.screen() == null && client.gui.overlay() == null;
         while (toggleFrameGeneration.consumeClick()) {
             if (playing) {

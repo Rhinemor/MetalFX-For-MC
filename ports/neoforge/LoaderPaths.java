@@ -4,8 +4,12 @@ import java.nio.file.Path;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 
-final class LoaderPaths {
-    static Path game() { return FMLPaths.GAMEDIR.get(); }
-    static Path config() { return FMLPaths.CONFIGDIR.get(); }
-    static boolean iris() { return ModList.get().isLoaded("iris"); }
+public final class LoaderPaths {
+    static String minecraftVersion() {
+        return net.neoforged.fml.loading.FMLLoader.getCurrent().getVersionInfo().mcVersion();
+    }
+
+    public static Path game() { return FMLPaths.GAMEDIR.get(); }
+    public static Path config() { return FMLPaths.CONFIGDIR.get(); }
+    public static boolean iris() { return ModList.get().isLoaded("iris"); }
 }

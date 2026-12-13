@@ -2,9 +2,9 @@
 
 [English](README.md) · [项目简介](INTRODUCTION.md)
 
-**1.3.0 实验版** · Minecraft 26.2 / 26.3 / 26.4 · Fabric + Fabric API 或 NeoForge · 仅限 Vulkan
+**1.4.0 实验版** · Minecraft 26.2 / 26.3 / 26.4 · Fabric + Fabric API 或 NeoForge · 仅限 Vulkan
 
-[下载对应版本的 JAR 和 SHA-256 校验文件](https://github.com/Rhinemor/MetalFX-For-MC/releases/tag/v1.3.0-experimental)
+[GitHub 发布页](https://github.com/Rhinemor/MetalFX-For-MC/releases)
 
 > [!WARNING]
 > **关闭光影时，插帧实测为负提升。** 在 1.0×、3024×1842、垂直同步关闭的测试中，开启插帧后总上屏帧率从 **177.5 降到 161.8 FPS（−8.8%）**。关闭光影游玩时建议按 **F7** 关闭插帧。
@@ -15,8 +15,13 @@ MetalFX-For-Mac 通过内置的 KosmicKrisp Vulkan 驱动为 Apple Silicon Mac �
 
 ## 安装和使用
 
-1. 使用 Apple Silicon Mac 和 ARM64 Java 25。根据 Minecraft 版本和加载器选择一个 JAR，放进实例的 `mods/`，先移出旧版。Fabric 还需安装匹配游戏版本的 Fabric API。插帧需要系统和 GPU 支持 MetalFX Frame Interpolation。
-2. 在视频设置中选择 Vulkan 并重启，或使用游戏参数 `--graphicsBackend vulkan`。26.1 系列仅有 OpenGL，未提供适配。26.2 使用实心多边形回退，线框调试显示受限。
+| 加载器 | 文件名 |
+| --- | --- |
+| Fabric | `MetalFXForMC-26.2-26.4-fabric-1.4.0-experimental.jar` |
+| NeoForge | `MetalFXForMC-26.2-26.4-neoforge-1.4.0-experimental.jar` |
+
+1. 使用 Apple Silicon Mac 和 ARM64 Java 25。先从实例的 `mods/` 移出旧版，再按加载器选择一个 JAR 放入。每个 JAR 都支持上述三个游戏版本。Fabric 还需安装匹配游戏版本的 Fabric API。插帧需要系统和 GPU 支持 MetalFX Frame Interpolation。
+2. 在视频设置中选择 Vulkan 并重启，或使用游戏参数 `--graphicsBackend vulkan`。26.1 系列仅有 OpenGL，未提供适配。26.2 使用实心多边形回退，线框调试显示受限。26.3 的驱动会跳过可选的线框渲染管线。
 3. 在游戏选项中打开 MetalFX 设置。**F7** 开关插帧，**F8** 开关超分。两项均可在按键绑定中修改。
 
 渲染倍率可在 `0.2×` 到 `2.0×` 之间调整。低于 `1.0×` 时开启超分可应用 MetalFX 空间放大，`1.0×` 保持目标分辨率原生渲染，高于 `1.0×` 使用超采样。此模组通过进程环境开启 Metal HUD。实验性的深度复用插帧路径在原生分辨率、垂直同步关闭、光影关闭和「强制插帧」模式下工作。
@@ -49,15 +54,15 @@ MetalFX-For-Mac 通过内置的 KosmicKrisp Vulkan 驱动为 Apple Silicon Mac �
 
 ## 从源码构建
 
-需要 ARM64 Java 25、带 Metal 4 和 MetalFX 插帧头文件的 Xcode SDK、Python 3.11+ 及 patch。类路径文件为一行，以冒号分隔，包含目标版本的客户端与依赖、Mixin、Iris 编译依赖及对应加载器。Fabric 需包含 Fabric API 的 base、key mapping 和 lifecycle 模块。最后两个参数为加载器和游戏版本，省略时使用 neoforge 26.3。
+需要 ARM64 Java 25、带 Metal 4 和 MetalFX 插帧头文件的 Xcode SDK、Python 3.11+ 及 patch。类路径文件为一行，以冒号分隔，包含目标版本的客户端与依赖、Mixin、Iris 编译依赖及对应加载器。Fabric 需包含 Fabric API 的 base、key mapping 和 lifecycle 模块。构建 Fabric 版时，在同一目录下放入 `fabric26.2.txt`、`fabric26.3.txt`、`fabric26.4.txt` 三个类路径文件。构建 NeoForge 版时，将文件名前缀和最后一个参数均改为 `neoforge`。构建脚本按游戏版本分别编译，启动时自动选择匹配的渲染代码、按键映射和 Mixin。
 
 ```sh
-./build.sh /path/to/compile-classpath.txt \
+./build.sh /path/to/classpaths \
   /path/to/libvulkan.1.dylib \
-  /path/to/libvulkan_kosmickrisp.dylib fabric 26.4
+  /path/to/libvulkan_kosmickrisp.dylib fabric
 ```
 
-JAR 输出到 `build/`。发行版使用 Vulkan Loader 1.4.363，以及基于 Mesa 提交 `145812fbcb3f88c34e038c213c721a2c0e626954` 的 KosmicKrisp。构建驱动时请应用仓库中的互操作补丁。用普通 Vulkan 驱动替换时，模组所需的互操作入口可能缺失。
+JAR 输出到 `build/`。两个加载器均构建完成后，可运行 `python3 tests/check_jars.py` 检查打包结果。发行版使用 Vulkan Loader 1.4.363，以及基于 Mesa 提交 `145812fbcb3f88c34e038c213c721a2c0e626954` 的 KosmicKrisp。构建驱动时请应用仓库中的互操作补丁。用普通 Vulkan 驱动替换时，模组所需的互操作入口可能缺失。
 
 - [Vulkan Loader 源码](https://github.com/KhronosGroup/Vulkan-Loader) · [Mesa 上游源码](https://gitlab.freedesktop.org/mesa/mesa) · [KosmicKrisp 互操作补丁](resources/META-INF/licenses/KosmicKrisp-interop.patch)
 

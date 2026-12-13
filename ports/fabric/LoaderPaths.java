@@ -3,8 +3,13 @@ package metalfx;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 
-final class LoaderPaths {
-    static Path game() { return FabricLoader.getInstance().getGameDir(); }
-    static Path config() { return FabricLoader.getInstance().getConfigDir(); }
-    static boolean iris() { return FabricLoader.getInstance().isModLoaded("iris"); }
+public final class LoaderPaths {
+    static String minecraftVersion() {
+        return FabricLoader.getInstance().getModContainer("minecraft").orElseThrow()
+                .getMetadata().getVersion().getFriendlyString();
+    }
+
+    public static Path game() { return FabricLoader.getInstance().getGameDir(); }
+    public static Path config() { return FabricLoader.getInstance().getConfigDir(); }
+    public static boolean iris() { return FabricLoader.getInstance().isModLoaded("iris"); }
 }

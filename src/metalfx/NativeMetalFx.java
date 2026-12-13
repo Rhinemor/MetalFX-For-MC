@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.slf4j.Logger;
 
-public final class NativeMetalFx {
+public final class NativeMetalFx extends metalfx.NativeMetalFx {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final boolean PROFILE_GPU_OVERLAP = "1".equals(System.getenv("METALFX_GPU_OVERLAP"));
     private static final boolean ENABLE_GPU_LEAD = Boolean.getBoolean("metalfx.liveGpuLead");
@@ -97,26 +97,6 @@ public final class NativeMetalFx {
     public static boolean creatingWritableOutput() {
         return writableOutput.get() == Boolean.TRUE;
     }
-
-    private static native boolean setVulkanEnvironment(String icd);
-    private static native long create(String driver);
-    private static native void destroy(long handle);
-    private static native boolean asyncReady(long handle);
-    private static native void traceVulkanFrame(long handle, boolean frame);
-    private static native void vulkanFrameSubmitted(long handle);
-    private static native boolean submitEarlyMotion(long handle, long image, float[] matrices);
-    private static native boolean asyncOutputReady(long handle);
-    private static native boolean rescale(long handle, long source, long output);
-    private static native int interpolate(long handle, long scene, long depth, long composited, long output,
-                                          long seedColor, long seedDepth, float[] matrices, boolean reset, float delta, float fov,
-                                          boolean marker, boolean eligible, boolean profile, boolean halfAuxiliary, boolean metal4,
-                                          boolean reuseDepth, boolean asyncProfile, boolean asyncEncoding, int offsetUs, int vulkanLead,
-                                          boolean earlyMotion, int inputMode, boolean cameraStationary,
-                                          boolean asynchronous);
-    private static native void schedulePresent(long handle, int kind, double seconds);
-    private static native long displayedFrames(long handle, int kind);
-    private static native int displayRefreshRate(long window);
-    private static native boolean fallbackScale(long handle, long source, long output);
 
     public static void configureLocalRuntime() {
         if (Platform.get() != Platform.MACOSX || Platform.getArchitecture() != Platform.Architecture.ARM64

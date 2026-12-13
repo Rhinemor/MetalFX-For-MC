@@ -2,9 +2,9 @@
 
 [English README](README.md) · [简体中文 README](README.zh-CN.md)
 
-**1.3.0 experimental** · Minecraft 26.2 / 26.3 / 26.4 · Fabric with Fabric API or NeoForge · Vulkan only
+**1.4.0 experimental** · Minecraft 26.2 / 26.3 / 26.4 · Fabric with Fabric API or NeoForge · Vulkan only
 
-[Download JARs and SHA-256 checksums](https://github.com/Rhinemor/MetalFX-For-MC/releases/tag/v1.3.0-experimental)
+[GitHub releases](https://github.com/Rhinemor/MetalFX-For-MC/releases)
 
 MetalFX-For-Mac provides MetalFX spatial upscaling and experimental frame generation on Apple Silicon using the bundled KosmicKrisp Vulkan driver.
 

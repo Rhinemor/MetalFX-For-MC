@@ -15,18 +15,18 @@ public final class MetalFxMod {
     private static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath("metalfx", "controls"));
 
-    private final Controls keys = new Controls(CATEGORY);
+    private final ClientPort keys = Ports.create(CATEGORY);
 
     public MetalFxMod(ModContainer container) {
-        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new MetalFxScreen(parent));
+        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> Ports.screen(parent));
         container.getEventBus().addListener(this::registerKeys);
         NeoForge.EVENT_BUS.addListener(this::handleKeys);
     }
 
     private void registerKeys(RegisterKeyMappingsEvent event) {
         event.registerCategory(CATEGORY);
-        event.register(keys.toggleFrameGeneration);
-        event.register(keys.toggleUpscale);
+        event.register(keys.frameKey());
+        event.register(keys.upscaleKey());
     }
 
     private void handleKeys(ClientTickEvent.Post event) {
