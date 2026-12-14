@@ -43,7 +43,22 @@ abstract class Probe {
             }
         }
         if (client.level == null || client.gui.screen() != null) return;
-        switch (++worldTicks) {
+        ++worldTicks;
+        if (System.getProperty("metalfx.memoryProbe") != null) {
+            if (worldTicks % 100 == 0) {
+                check.Memory.sample(worldTicks, NativeMetalFx.presentedPairs(), NativeMetalFx.displayedFrames());
+            }
+            if (worldTicks >= 101 && worldTicks < 501 && worldTicks % 20 == 1) {
+                if (worldTicks % 40 == 21) client.getWindow().setWindowed(640, 360);
+                else client.getWindow().setWindowed(540, 320);
+            }
+            if (worldTicks == 541 || worldTicks == 701) {
+                KeyMapping.click(KeyMapping.get("key.metalfx.toggle_frame_generation").getDefaultKey());
+            }
+            if (worldTicks >= 900) client.stop();
+            return;
+        }
+        switch (worldTicks) {
             case 30 -> client.getWindow().setWindowed(640, 360);
             case 40 -> client.player.setXRot(-17.0f);
             case 58 -> System.setProperty("metalfx.testSample", "game");

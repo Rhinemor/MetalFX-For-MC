@@ -1,6 +1,6 @@
 # MetalFX for Minecraft
 
-[English](README.md) · 1.6.0 实验版 · Minecraft Java 版客户端
+[English](README.md) · 1.6.1 实验版 · Minecraft Java 版客户端
 
 在 Apple Silicon Mac 上使用 MetalFX 空间超分和实验性插帧。**每个加载器只需一个 MetalFX 文件**。启动时会根据 Minecraft 版本选择游戏原生 Vulkan 或外部渲染模组，两条路径共用设置、按键和内置的 KosmicKrisp 驱动。
 
@@ -8,8 +8,8 @@
 
 | 加载器 | 选择一个通用包 | 原生 Vulkan | 需要额外渲染模组 |
 | --- | --- | --- | --- |
-| Fabric | `MetalFXForMC-universal-fabric-1.6.0-experimental.jar` | 26.2、26.3、26.4 | 1.20–1.20.6、1.21–1.21.5、1.21.9–1.21.11、26.1–26.1.2 |
-| NeoForge | `MetalFXForMC-universal-neoforge-1.6.0-experimental.jar` | 26.2、26.3、26.4 | 1.20.1、1.21.1、1.21.11 |
+| Fabric | `MetalFXForMC-universal-fabric-1.6.1-experimental.jar` | 26.2、26.3、26.4 | 1.20–1.20.6、1.21–1.21.5、1.21.9–1.21.11、26.1–26.1.2 |
+| NeoForge | `MetalFXForMC-universal-neoforge-1.6.1-experimental.jar` | 26.2、26.3、26.4 | 1.20.1、1.21.1、1.21.11 |
 
 1. 使用 Apple Silicon、macOS 27.3 或更高版本和对应的 ARM64 Java。此构建的 MetalFX 桥接库和 KosmicKrisp 驱动以 27.3 为最低部署版本。插帧需要系统和 GPU 支持 MetalFX Frame Interpolation。
 2. 退出游戏，移出当前实例 `mods/` 中的其他 MetalFX 文件，包括 1.4 原生版、1.5 分版本包、预览版和独立的 MetalFX for VulkanMod。放入上表符合加载器的一个 JAR。**所有 Fabric 版本都需要 Fabric API。**
@@ -57,7 +57,7 @@
 ## 兼容性与限制
 
 - 1.20.1 复查了中文设置、韩文语言行以及混排的中文、英文、韩文和数字。在受影响的旧渲染器上，新增字形上传完成后才继续使用图集。已缓存字形沿用常规绘制路径。
-- 26.2 使用实心多边形回退。26.3 可跳过可选的线框渲染管线。下文的光影兼容和帧率数据来自此前原生 Vulkan 测试。1.6.0 的覆盖范围以随安装包提供的实测记录为准。
+- 26.2 使用实心多边形回退。26.3 可跳过可选的线框渲染管线。下文的光影兼容和帧率数据来自此前原生 Vulkan 测试。1.6.0 的全版本实测记录仅适用于当时的构建。1.6.1 的复测范围见[内存测试报告](TEST-REPORT.md)。
 - 本次逐版本验证使用 Apple M6、macOS 27.3、默认资源包和短时单人世界。插帧仍可能产生运动伪影。整合包、第三方字体和其他设备的效果可能不同。
 
 ## 此前的原生 Vulkan 实测
@@ -75,7 +75,7 @@
 
 ## 原生模式的性能损耗与预计延迟
 
-以下是 HMCL 原实例同一机位的四组交叉测试均值。使用 Apple M6、3024×1842、`1.0×`、原生 Vulkan、Metal HUD、关闭光影和垂直同步。性能数据来自采用同一深度与运动复用方案的基准测试。当时的发行包另外验证了游戏启动、按键重绑、配置保存和插帧恢复。
+以下是同一测试实例、同一机位的四组交叉测试均值。使用 Apple M6、3024×1842、`1.0×`、原生 Vulkan、Metal HUD、关闭光影和垂直同步。性能数据来自采用同一深度与运动复用方案的基准测试。当时的发行包另外验证了游戏启动、按键重绑、配置保存和插帧恢复。
 
 | 设置 | 实渲染 FPS | 实帧上屏 FPS | 生成帧上屏 FPS | 总上屏 FPS |
 | --- | ---: | ---: | ---: | ---: |

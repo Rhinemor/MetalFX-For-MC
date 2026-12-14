@@ -74,6 +74,8 @@ def mixins(loader, mc):
     if mc in NATIVE:
         names = {"GameRendererMixin", "MinecraftMixin", "OptionsScreenMixin",
                  "NativeLibrariesBootstrapMixin", "ScreenshotMixin", "VulkanGpuTextureMixin"}
+        if mc in ("26.2", "26.3"):
+            names.add("SkyRendererMixin")
         if mc == "26.2":
             names.update({"VulkanBackendMixin", "VulkanConstMixin"})
             if loader == "neoforge":

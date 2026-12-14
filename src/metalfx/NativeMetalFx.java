@@ -180,9 +180,16 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
     public static RenderTarget beginPresentationTarget(RenderTarget original, boolean renderingLevel) {
         presentationTarget = null;
         experimentalFrame = false;
-        if (!renderingLevel) return original;
         var client = Minecraft.getInstance();
         var settings = Options.current();
+        // Release only at a frame boundary. Pausing or opening the options screen
+        // must not rebuild the scaler and frame history every frame.
+        if (renderer != 0 && (failed || client.level == null
+                || (!settings.frameGeneration() && (!settings.upscale() || frameScene != null))
+                || (!settings.upscale() && reduced != null))) {
+            close();
+        }
+        if (!renderingLevel || client.level == null) return original;
         String testProfile = System.getProperty("metalfx.liveProfile");
         boolean experiment = testProfile == null && settings.generationMode() == Options.GenerationMode.FORCED;
         boolean testing = "pipeline-pair".equals(testProfile) && Boolean.getBoolean("metalfx.liveRotateTargets");
@@ -192,6 +199,11 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
                 || client.isPaused() || IrisCompatibility.shaderPackActive() || !active()) return original;
         if (retainedWidth != original.width || retainedHeight != original.height) {
             resetBufferedPresentation();
+            // A seed refers to the previous target's VkImages, not just its size.
+            seedColor = seedDepth = null;
+            cadencePhase = 0;
+            previousCamera = null;
+            resetInterpolationHistory = true;
             retainedWidth = original.width;
             retainedHeight = original.height;
         }
@@ -230,6 +242,30 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         return original;
     }
 
+    // Iris caches the main textures by their per-target version numbers.
+    // Our targets can replace one another (or the vanilla target) with the
+    // same dimensions and local version. Give each texture pair its own
+    // negative version so Iris refreshes its bindings on every replacement.
+    private static final class WorldTarget extends TextureTarget {
+        private static int nextVersion = Integer.MIN_VALUE;
+        private int version = nextVersion++;
+
+        WorldTarget(RenderTarget full, int width, int height) {
+            super("MetalFX world", width, height,
+                    full.getColorTexture().getFormat(), full.getDepthTexture().getFormat());
+        }
+
+        @Override
+        public void destroyBuffers() {
+            super.destroyBuffers();
+            version = nextVersion++;
+        }
+
+        // These override Blaze3dRenderTargetExt only when Iris is installed.
+        public int iris$getDepthBufferVersion() { return version; }
+        public int iris$getColorBufferVersion() { return version; }
+    }
+
     public static RenderTarget beginWorld(RenderTarget full) {
         captured = false;
         earlyMotionForFrame = false;
@@ -252,8 +288,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         int height = Math.max(1, (int) Math.round(full.height * renderScale));
         if (width == full.width && height == full.height) return unscaled(full);
         if (reduced == null) {
-            reduced = new TextureTarget("MetalFX world", width, height,
-                    full.getColorTexture().getFormat(), full.getDepthTexture().getFormat());
+            reduced = new WorldTarget(full, width, height);
         } else if (reduced.width != width || reduced.height != height) {
             reduced.resize(width, height);
             loggedResize = false;
@@ -542,7 +577,9 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
                     seedDepth == null ? 0 : image(seedDepth), MATRICES,
                     resetFrameHistory || resetInterpolationHistory, frameDelta, frameFov, Boolean.getBoolean("metalfx.testMarker"),
                     canPresentGenerated, profile.equals("split"), Boolean.getBoolean("metalfx.liveHalfAuxiliary"),
-                    experimentalFrame || Boolean.getBoolean("metalfx.liveMetal4"), Boolean.getBoolean("metalfx.liveNativeDepth"),
+                    // On macOS 27.3 rebuilding a Metal 4 FX interpolator retains
+                    // its heaps. Keep async presentation with the standard encoder.
+                    Boolean.getBoolean("metalfx.liveMetal4"), Boolean.getBoolean("metalfx.liveNativeDepth"),
                     Boolean.getBoolean("metalfx.liveAsyncProfile"), Boolean.getBoolean("metalfx.liveAsyncEncoding"),
                     Math.max(0, Math.min(9000, Integer.getInteger("metalfx.liveGpuOffsetUs", 0))),
                     ENABLE_GPU_LEAD ? Math.max(0, Math.min(2, Integer.getInteger("metalfx.liveGpuLeadFrames", 0))) : 0,
@@ -722,12 +759,21 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
     }
 
     public static void close() {
-        freeBufferedFrames();
-        lastPresentationTarget = null;
+        // destroy waits for queued Metal work that can still read these targets.
         if (renderer != 0) {
             destroy(renderer);
             renderer = 0;
         }
+        pendingReal = null;
+        presentationTarget = lastPresentationTarget = asyncReader = null;
+        seedColor = seedDepth = asyncSeedDepth = null;
+        captured = canPresentGenerated = experimentalFrame = asynchronousInUse = false;
+        earlyMotionForFrame = deferFrameSeed = worldEffectsActive = spatialApplied = false;
+        generatedWritable = loggedResize = false;
+        retainedWidth = retainedHeight = activeCadence = cadencePhase = snapshotSlot = 0;
+        previousCamera = previousDirection = null;
+        invalidateGenerationStatus();
+        freeBufferedFrames();
         for (var target : renderTargets) {
             if (target != null) target.destroyBuffers();
         }

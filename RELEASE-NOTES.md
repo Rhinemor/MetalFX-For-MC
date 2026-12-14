@@ -1,3 +1,17 @@
+# MetalFX for Minecraft 1.6.1 · Experimental
+
+## 简体中文
+
+修复原生 Vulkan 强制插帧时反复调整窗口导致的 Metal 内存持续增长。关闭功能或退出世界时会释放相关资源。修正了天空渲染与 Iris 光影切换效果时可能读取已释放纹理的问题。
+
+26.2–26.4 使用原生 Vulkan。较早的受支持版本仍需匹配的 VulkanMod 或 VulkanMod Reforged。Fabric 均需 Fabric API。[查看版本与依赖](README.zh-CN.md)
+
+## English
+
+Fixed growing Metal allocations when repeatedly resizing the window with forced frame generation on native Vulkan. Turning effects off or leaving a world now releases their resources. The sky renderer and Iris now follow changes to the render target, avoiding stale texture reads when switching effects.
+
+Minecraft 26.2–26.4 uses native Vulkan. Earlier supported releases still need the matching VulkanMod or VulkanMod Reforged version. Fabric always requires Fabric API. [Versions and dependencies](README.md)
+
 # MetalFX for Minecraft 1.6.0 · Experimental
 
 ## 简体中文

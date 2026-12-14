@@ -46,15 +46,15 @@
          }
  
          @Override
-@@ -272,7 +273,7 @@
-         if (width == full.width && height == full.height) return unscaled(full);
-         if (reduced == null) {
-             reduced = new TextureTarget("MetalFX world", width, height,
+@@ -252,7 +253,7 @@
+ 
+         WorldTarget(RenderTarget full, int width, int height) {
+             super("MetalFX world", width, height,
 -                    full.getColorTexture().getFormat(), full.getDepthTexture().getFormat());
 +                    true, full.getColorTexture().getFormat());
-         } else if (reduced.width != width || reduced.height != height) {
-             reduced.resize(width, height);
-             loggedResize = false;
+         }
+ 
+         @Override
 @@ -317,16 +318,14 @@
          if (now - refreshCheckedAt < TimeUnit.SECONDS.toNanos(1)) return;
          refreshCheckedAt = now;

@@ -32,7 +32,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
     private static long handle, acquiredChain, acquireFence, previousTime, refreshChecked, image, depth;
     private static int originalWidth, originalHeight, cadence, phase, pairs, scaled, refreshRate = 60;
     private static boolean disabled, generationFailed, capture, eligible, historyReset, spatial, synced;
-    private static boolean loggedResize, loggedGeneration, pairPhase;
+    private static boolean loggedResize, loggedGeneration, pairPhase, usedGeneration, usedScaling;
     private static float seconds, fov;
 
     public static boolean supported() {
@@ -44,9 +44,22 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
             VK11.vkGetPhysicalDeviceProperties2(DeviceManager.physicalDevice, device);
             if (!driver.driverNameString().contains("KosmicKrisp") && !driver.driverInfoString().contains("KosmicKrisp"))
                 throw new IllegalStateException("Unexpected Vulkan driver " + driver.driverNameString());
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            fail(e);
+            return false;
+        }
+    }
+
+    // Screens can query support after a world closes. Only a world draw may
+    // create a new native context.
+    private static boolean active() {
+        if (!supported()) return false;
+        if (handle != 0) return true;
+        try {
             handle = create(Bootstrap.driver.toString(), true);
             if (handle == 0) throw new IllegalStateException("Metal texture export unavailable");
-            LOGGER.info("MetalFX initialized on VulkanMod / {} / {}", driver.driverNameString(), device.properties().deviceNameString());
+            LOGGER.info("MetalFX initialized on VulkanMod / {}", DeviceManager.deviceProperties.deviceNameString());
             return true;
         } catch (RuntimeException | LinkageError e) {
             fail(e);
@@ -88,13 +101,23 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         capture = false;
         acquiredChain = 0;
         var client = Minecraft.getInstance();
+        var settings = Options.current();
+        boolean idle = client == null || client.level == null || disabled
+                || (!settings.upscale() && !settings.frameGeneration());
+        // Never dispose of a redirected target while it is bound. Wait for
+        // outstanding Vulkan draws only on a transition that releases resources.
+        if (window == null && (handle != 0 || acquireFence != 0)
+                && (idle || (usedGeneration && !settings.frameGeneration())
+                         || (usedScaling && !settings.upscale()))) {
+            if (world != null) check(vkDeviceWaitIdle(device), "retire MetalFX world target");
+            close();
+        }
         if (client == null || client.level == null) {
             spatial = false;
             level = null;
             previousCamera = null;
         }
-        if (original != VK_NULL_HANDLE || disabled || Bootstrap.driver == null || client == null || client.level == null
-                || (!Options.current().upscale() && !Options.current().frameGeneration()))
+        if (original != VK_NULL_HANDLE || idle || Bootstrap.driver == null)
             return vkAcquireNextImageKHR(device, chain, timeout, semaphore, original, index);
         long waiting;
         try {
@@ -121,12 +144,12 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
             level = client.level;
             invalidateGenerationStatus();
         }
-        if (window != null || client.level == null || !supported()
+        if (window != null || client.level == null || disabled
                 || (!settings.upscale() && !settings.frameGeneration())) return;
         // Reforged can defer acquisition to the first world draw on non-tick
         // frames. Acquire before changing its main target, on every frame.
         if (!Renderer.isRecording()) renderer.beginFrame();
-        if (acquiredChain == 0 || acquiredChain != swap.getId() || !Renderer.isRecording()) return;
+        if (acquiredChain == 0 || acquiredChain != swap.getId() || !Renderer.isRecording() || !active()) return;
         var target = client.getMainRenderTarget();
         int width = swap.getWidth(), height = swap.getHeight();
         if (width <= 0 || height <= 0 || width != target.width || height != target.height) {
@@ -195,6 +218,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         try {
             Renderer.getInstance().flushCmds();
             int result = composite(handle, world.color(), WindowTarget.output(world, image));
+            usedScaling |= result == 1;
             if (result != 0 && result != 1) throw new IllegalStateException("MetalFX scaler returned " + result);
             var fb = world.getMainFramebuffer();
             spatial = result == 1 && fb.getWidth() < originalWidth;
@@ -245,6 +269,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         int extra = VK_SUCCESS;
         try {
             check(vkWaitForFences(queue.getDevice(), finished, true, -1L), "wait for UI");
+            usedGeneration = true;
             int result = generate(handle, depth, image, transforms, historyReset, seconds, fov, eligible);
             if (result < 0) throw new IllegalStateException("MetalFX interpolator unavailable");
             if (result > 0 && eligible) {
@@ -349,5 +374,9 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         handle = 0;
         if (acquireFence != 0) vkDestroyFence(DeviceManager.vkDevice, acquireFence, null);
         acquireFence = 0;
+        acquiredChain = image = depth = previousTime = 0;
+        previousDirection = null;
+        spatial = eligible = pairPhase = loggedResize = usedGeneration = usedScaling = false;
+        invalidateGenerationStatus();
     }
 }

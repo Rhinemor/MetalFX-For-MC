@@ -55,3 +55,18 @@ python3 tests/check_jars.py --build build/universal --runs "$RUNS_JSON"
 ```
 
 For other VulkanMod ports, adapt the menu and input mappings to the target version. The log checks expect an isolated single-player client, samples every 20 ticks for 240 ticks, F7 at ticks 80 and 120 and F8 at ticks 160 and 200. Verify that spatial scaling and generation suspend independently, both resume, both display counters advance, and the saved configuration agrees with the final state. The display counters refer to Metal presentation callbacks with positive presentation times. Keep default-mode checks separate from forced-mode checks. Auto can legitimately pause generation.
+
+## Measuring forced frame generation across resizes
+
+Build the native probe above with the additional `--memory` flag. Keep the sampler and test client in a disposable instance. Use a visible 540×320 window, native Vulkan, VSync off, no shaders, and the following `config/metalfx.properties` settings.
+
+```properties
+upscale=false
+renderScale=1.0
+frameGeneration=true
+frameGenerationMode=forced
+```
+
+Add both `-Dmetalfx.smoketest=true` and `-Dmetalfx.memoryProbe=/absolute/path/to/memory.dylib` to the JVM arguments. This replaces the 240-tick smoke test with a 900-tick test. Look for the direct Vulkan render target message and increasing generated display callbacks. Run each build in its own fresh process.
+
+The probe requests GC before each sample. Compare the `PROBE MEMORY` lines at ticks 100 and 500, after 20 alternating resizes back to the original dimensions. Tick 700 is after F7 turns generation off. Tick 900 is after F7 turns it back on. Display counters restart when the native context is released. Check that Metal allocations return to the same range at equal dimensions and that generated frames resume. Compare process footprint, Metal allocations and heap usage separately. These values overlap. For normal gameplay measurements, omit the memory probe to avoid forced GC.

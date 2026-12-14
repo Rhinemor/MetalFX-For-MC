@@ -1,6 +1,6 @@
 # MetalFX for Minecraft
 
-[简体中文](README.zh-CN.md) · 1.6.0 experimental · Minecraft Java Edition client
+[简体中文](README.zh-CN.md) · 1.6.1 experimental · Minecraft Java Edition client
 
 Use MetalFX spatial upscaling and experimental frame generation on an Apple Silicon Mac. **Install one MetalFX JAR for your loader.** The client selects the appropriate native Vulkan or VulkanMod integration at startup. Both use the same controls, settings, and bundled KosmicKrisp driver.
 
@@ -8,8 +8,8 @@ Use MetalFX spatial upscaling and experimental frame generation on an Apple Sili
 
 | Loader | Choose one JAR | Native Vulkan | External renderer required |
 | --- | --- | --- | --- |
-| Fabric | `MetalFXForMC-universal-fabric-1.6.0-experimental.jar` | 26.2, 26.3, 26.4 | 1.20–1.20.6, 1.21–1.21.5, 1.21.9–1.21.11, 26.1–26.1.2 |
-| NeoForge | `MetalFXForMC-universal-neoforge-1.6.0-experimental.jar` | 26.2, 26.3, 26.4 | 1.20.1, 1.21.1, 1.21.11 |
+| Fabric | `MetalFXForMC-universal-fabric-1.6.1-experimental.jar` | 26.2, 26.3, 26.4 | 1.20–1.20.6, 1.21–1.21.5, 1.21.9–1.21.11, 26.1–26.1.2 |
+| NeoForge | `MetalFXForMC-universal-neoforge-1.6.1-experimental.jar` | 26.2, 26.3, 26.4 | 1.20.1, 1.21.1, 1.21.11 |
 
 1. Use Apple Silicon, macOS 27.3 or later and the ARM64 Java runtime listed below. Both the MetalFX bridge and KosmicKrisp driver target macOS 27.3. Frame generation requires MetalFX Frame Interpolation support from macOS and the GPU.
 2. Quit Minecraft. Move older MetalFX files out of this instance’s `mods/` directory, including the native 1.4 release, game-specific 1.5 builds, previews and standalone MetalFX for VulkanMod. Put one JAR from the table in `mods/`. **Install Fabric API for every Fabric version.**
@@ -57,7 +57,7 @@ Follow the file link for your exact game version. External renderer links point 
 ## Compatibility and limitations
 
 - The 1.20.1 checks cover Chinese settings, the Korean language selection row, and mixed Latin, Chinese, Korean and numeric text. On affected older renderers the mod waits for new glyph uploads to complete before using the atlas. Cached glyphs follow the normal drawing path.
-- On 26.2 solid polygons replace unsupported wireframe rendering. On 26.3 the driver can skip optional wireframe pipelines. The shader and performance observations below come from earlier native Vulkan tests. The 1.6.0 test report in the local bundle describes the current checks.
+- On 26.2 solid polygons replace unsupported wireframe rendering. On 26.3 the driver can skip optional wireframe pipelines. The shader and performance observations below come from earlier native Vulkan tests. The full 1.6.0 test matrix covers that earlier build. See the [1.6.1 memory report](TEST-REPORT.md) for the retested combinations.
 - Testing used Apple M6, macOS 27.3, short single-player sessions and default resources. Interpolated frames may show motion artifacts. Results can vary with hardware, modpacks and third-party fonts.
 
 ## Previous native Vulkan tests
@@ -75,7 +75,7 @@ The tested path with shaders off has no per-object motion vector buffer. Motion 
 
 ## Native performance overhead and estimated latency
 
-The table shows averages from four alternating test runs at the same camera position in the main HMCL instance. The tests used an Apple M6 at 3024×1842 and `1.0×` render scale, with native Vulkan and the Metal HUD enabled and shaders and VSync disabled. The benchmark build used the same depth and motion reuse implementation. Game startup, key rebinding, saving settings, and resuming frame generation were also verified in the earlier release build.
+The table shows averages from four alternating test runs at the same camera position in one test instance. The tests used an Apple M6 at 3024×1842 and `1.0×` render scale, with native Vulkan and the Metal HUD enabled and shaders and VSync disabled. The benchmark build used the same depth and motion reuse implementation. Game startup, key rebinding, saving settings, and resuming frame generation were also verified in the earlier release build.
 
 | Setting | Rendered FPS | Displayed rendered FPS | Displayed generated FPS | Total displayed FPS |
 | --- | ---: | ---: | ---: | ---: |

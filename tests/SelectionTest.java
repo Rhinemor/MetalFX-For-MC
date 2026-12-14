@@ -24,7 +24,7 @@ public final class SelectionTest {
             String[] entry = line.split(":", -1);
             String game = entry[0], renderer = entry[1].isEmpty() ? null : entry[1], port = entry[2];
             Set<String> names = Set.copyOf(Arrays.asList(entry[3].split(",")));
-            var installed = new HashMap<>(Map.of("minecraft", game, "metalfx", "1.6.0-experimental"));
+            var installed = new HashMap<>(Map.of("minecraft", game, "metalfx", "1.6.1-experimental"));
             if (renderer != null) installed.put("vulkanmod", renderer);
             var selected = Selection.resolve(installed);
             if (!port.equals(selected.port()) || !Objects.equals(renderer, selected.renderer())

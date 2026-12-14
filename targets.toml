@@ -1,4 +1,4 @@
-version = "1.6.0-experimental"
+version = "1.6.1-experimental"
 native = ["26.2", "26.3", "26.4"]
 
 # Each group builds against its last listed version. Only these versions are accepted.
