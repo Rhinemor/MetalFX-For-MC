@@ -3,7 +3,11 @@ package metalfx;
 // Keep one JNI class name across all Minecraft rendering backends.
 public abstract class NativeMetalFx {
     protected static native boolean setVulkanEnvironment(String icd);
-    protected static native long create(String driver);
+    protected static native long create(String driver, boolean forwardDepth);
+    protected static native int composite(long effects, long world, long display);
+    protected static native int generate(long effects, long depth, long display,
+            float[] transforms, boolean reset, float delta, float fov, boolean eligible);
+    protected static native boolean copyGenerated(long effects, long display);
     protected static native void destroy(long handle);
     protected static native boolean asyncReady(long handle);
     protected static native void traceVulkanFrame(long handle, boolean frame);

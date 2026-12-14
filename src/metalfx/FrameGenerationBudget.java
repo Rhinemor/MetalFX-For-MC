@@ -96,7 +96,7 @@ final class FrameGenerationBudget {
             // Start with a sparse sample. With VSync disabled only the measured
             // render and presentation rates determine whether it is kept.
             double trialRate = mode == Options.GenerationMode.PRIORITY ? 18 : 12;
-            cadence = Math.clamp((int) Math.ceil(fps / trialRate), 1, UNSYNCED_MAX_CADENCE);
+            cadence = Math.max(1, Math.min((int) Math.ceil(fps / trialRate), UNSYNCED_MAX_CADENCE));
             state = State.PROBING;
             return;
         }
@@ -107,7 +107,7 @@ final class FrameGenerationBudget {
         } else {
             state = State.PROBING;
             double desired = headroom * (mode == Options.GenerationMode.PRIORITY ? 0.70 : 0.42);
-            cadence = Math.clamp((int) Math.ceil(fps / desired), 1, SYNCED_MAX_CADENCE);
+            cadence = Math.max(1, Math.min((int) Math.ceil(fps / desired), SYNCED_MAX_CADENCE));
         }
     }
 

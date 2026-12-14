@@ -1,18 +1,9 @@
-# MetalFX-For-Mac Project Introduction
+# MetalFX for Minecraft
 
-[English README](README.md) · [简体中文 README](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md)
 
-**1.4.0 experimental** · Minecraft 26.2 / 26.3 / 26.4 · Fabric with Fabric API or NeoForge · Vulkan only
+MetalFX for Minecraft adds spatial upscaling and experimental frame generation on Apple Silicon Macs. Version 1.6.0 provides one client JAR per loader. It uses native Vulkan on Minecraft 26.2, 26.3 and 26.4. Earlier supported releases require VulkanMod for Fabric or VulkanMod Reforged for NeoForge. Every Fabric client also needs Fabric API.
 
-[GitHub releases](https://github.com/Rhinemor/MetalFX-For-MC/releases)
+Use the [version table](README.md#dependencies) to select your dependencies. Move older MetalFX JARs out of the instance, install one file for your loader and open **Options → MetalFX Settings**. Press **F7** to toggle frame generation and **F8** to toggle upscaling. At 0.8× scale, the world is rendered at 80% of the window's width and height before MetalFX upscales it. At 1.0× the world renders at native resolution. Higher scales use supersampling.
 
-MetalFX-For-Mac provides MetalFX spatial upscaling and experimental frame generation on Apple Silicon using the bundled KosmicKrisp Vulkan driver.
-
-Adjust the render scale from 0.2× to 2.0×. With upscaling enabled, MetalFX enlarges the world image to the window size at scales below 1.0×. A scale of 1.0× renders at native resolution, and scales above 1.0× use supersampling. **F7** toggles frame generation and **F8** toggles upscaling. Both shortcuts can be reassigned in Minecraft's key bindings.
-
-Sodium, Iris, and Distant Horizons were tested together on NeoForge 26.3 with the Blaze3D Vulkan renderer. The test recorded generated frames being displayed with the Complementary Reimagined shader pack enabled.
-
-> [!WARNING]
-> **With shaders off, frame generation reduced total displayed FPS in testing.** At 1.0× and 3024×1842 with VSync off, total displayed FPS fell from **177.5 to 161.8 (−8.8%)**. Press **F7** to turn frame generation off when playing without shaders.
-
-See the [README](README.md) for installation, tested mod versions, how MetalFX works, benchmark results, estimated latency, and build instructions.
+Frame generation may increase latency or reduce displayed FPS. Automatic mode measures the benefit and can pause interpolation. See the [README](README.md) for prior native Vulkan benchmarks, compatibility details and build instructions.

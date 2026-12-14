@@ -54,7 +54,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
     private static final ThreadLocal<Boolean> writableOutput = new ThreadLocal<>();
     private static GpuTexture asynchronousGui;
     private static boolean asynchronousInUse;
-    private static final int BUFFERED_REAL_FRAMES = Math.clamp(Integer.getInteger("metalfx.liveBufferFrames", 8), 5, 8);
+    private static final int BUFFERED_REAL_FRAMES = Math.max(5, Math.min(8, Integer.getInteger("metalfx.liveBufferFrames", 8)));
     private static final int EXPERIMENTAL_CADENCE = 12;
     private static final GpuTexture[] bufferedReal = new GpuTexture[BUFFERED_REAL_FRAMES];
     private static final GpuTextureView[] bufferedViews = new GpuTextureView[BUFFERED_REAL_FRAMES];
@@ -84,6 +84,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
     private static boolean cameraStationary;
     private static boolean worldEffectsActive;
     private static boolean spatialApplied;
+    private static int scaled;
     private static boolean failed;
     private static boolean loggedResize;
     private static int presented;
@@ -125,7 +126,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         if (!supported() || Minecraft.getInstance().level == null) return false;
         if (renderer != 0) return true;
         try {
-            renderer = create(runtime.resolve(BundledRuntime.DRIVER).toString());
+            renderer = create(runtime.resolve(BundledRuntime.DRIVER).toString(), false);
             if (renderer == 0) throw new IllegalStateException("MetalFX interop unavailable");
             LOGGER.info("MetalFX initialized on native Vulkan");
             return true;
@@ -389,6 +390,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
                     throw new IllegalStateException("MetalFX render resampling failed");
                 }
                 spatialApplied = scene.width < full.width || scene.height < full.height;
+                if (spatialApplied) scaled++;
                 if (!loggedResize) {
                     String mode = spatialApplied ? "Spatial" : "Supersampling";
                     LOGGER.info("MetalFX {} {}x{} -> {}x{}", mode, scene.width, scene.height, full.width, full.height);
@@ -421,7 +423,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
                     || previousInputWidth != scene.width || previousInputHeight != scene.height
                     || previousOutputWidth != full.width || previousOutputHeight != full.height;
             double angle = previousDirection == null ? 0
-                    : Math.toDegrees(Math.acos(Math.clamp(direction.dot(previousDirection), -1.0, 1.0)));
+                    : Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(direction.dot(previousDirection), 1.0))));
             canPresentGenerated = !reset && elapsed <= TimeUnit.MILLISECONDS.toNanos(335)
                     && distanceSquared <= 0.9 * 0.9 && angle <= 6.0;
             canPresentGenerated &= cadence == 1 || phase == 1;
@@ -542,8 +544,8 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
                     canPresentGenerated, profile.equals("split"), Boolean.getBoolean("metalfx.liveHalfAuxiliary"),
                     experimentalFrame || Boolean.getBoolean("metalfx.liveMetal4"), Boolean.getBoolean("metalfx.liveNativeDepth"),
                     Boolean.getBoolean("metalfx.liveAsyncProfile"), Boolean.getBoolean("metalfx.liveAsyncEncoding"),
-                    Math.clamp(Integer.getInteger("metalfx.liveGpuOffsetUs", 0), 0, 9000),
-                    ENABLE_GPU_LEAD ? Math.clamp(Integer.getInteger("metalfx.liveGpuLeadFrames", 0), 0, 2) : 0,
+                    Math.max(0, Math.min(9000, Integer.getInteger("metalfx.liveGpuOffsetUs", 0))),
+                    ENABLE_GPU_LEAD ? Math.max(0, Math.min(2, Integer.getInteger("metalfx.liveGpuLeadFrames", 0))) : 0,
                     earlyMotionForFrame, experimentalFrame ? 2 : directTarget != null ? Integer.getInteger("metalfx.liveRawInputs", 0) : 0,
                     cameraStationary, asynchronous);
             seedColor = seedDepth = null;
@@ -710,6 +712,8 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
         };
     }
 
+    public static int scaledFrames() { return scaled; }
+    public static int realFrames() { return renderer == 0 ? 0 : (int) displayedFrames(renderer, 0); }
     public static boolean spatialApplied() { return spatialApplied; }
     public static int presentedPairs() { return presented; }
     public static long[] bufferedStatistics() { return new long[]{bufferedAttempts, bufferedQueued, bufferedLate, bufferedBusy}; }

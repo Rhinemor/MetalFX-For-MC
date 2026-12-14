@@ -79,6 +79,9 @@ kernel void sceneInputs(depth2d<float, access::read> srcDepth [[texture(0)]],
     float2 uv = (float2(pixel) + 0.5) / float2(size);
     uint2 sourceSize(srcDepth.get_width(), srcDepth.get_height());
     float z = srcDepth.read(min(uint2(uv * float2(sourceSize)), sourceSize - 1));
+#ifdef VULKANMOD_FORWARD_Z
+    z = 1.0 - z;
+#endif
     depth.write(float4(z), pixel);
     motion.write(cameraMotion(uv, size, z, matrices), pixel);
 }
@@ -223,6 +226,11 @@ void dispatch(id<MTLComputeCommandEncoder> compute, NSUInteger width, NSUInteger
 }
 
 struct Effects {
+    // Minecraft uses reversed depth. VulkanMod supplies conventional depth.
+    // Specialize the Metal library for this renderer before compiling its kernels.
+    bool forwardDepth = false;
+    id<MTLTexture> legacyScenes[2], legacyScaled, legacyGenerated;
+    int legacyIndex = 0;
     struct Metal4Timing {
         std::atomic<bool> ready{false};
         std::atomic<CFTimeInterval> submittedAt{0};
@@ -410,7 +418,9 @@ struct Effects {
         device = actual;
         if (!device) return false;
         NSError *error = nil;
-        auto lib = [device newLibraryWithSource:[NSString stringWithUTF8String:computeSource] options:nil error:&error];
+        NSString *source = [NSString stringWithUTF8String:computeSource];
+        if (forwardDepth) source = [@"#define VULKANMOD_FORWARD_Z 1\n" stringByAppendingString:source];
+        auto lib = [device newLibraryWithSource:source options:nil error:&error];
         if (!lib) {
             NSLog(@"MetalFX shader: %@", error);
             return false;
@@ -983,11 +993,12 @@ struct Effects {
 };
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_metalfx_NativeMetalFx_create(JNIEnv *env, jclass, jstring path) {
+extern "C" JNIEXPORT jlong JNICALL Java_metalfx_NativeMetalFx_create(JNIEnv *env, jclass, jstring path, jboolean forwardDepth) {
     if (!path) return 0;
     auto cpath = env->GetStringUTFChars(path, nullptr);
     if (!cpath) return 0;
     auto effects = new Effects;
+    effects->forwardDepth = forwardDepth;
     bool available = effects->initialize(cpath);
     env->ReleaseStringUTFChars(path, cpath);
     if (available) return reinterpret_cast<jlong>(effects);
@@ -1105,3 +1116,6 @@ extern "C" JNIEXPORT jboolean JNICALL Java_metalfx_NativeMetalFx_setVulkanEnviro
     env->ReleaseStringUTFChars(icd, path);
     return ok;
 }
+
+// Additional world composition entry points used only by VulkanMod clients.
+#include "adapters/Interop.inc"

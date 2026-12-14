@@ -1,0 +1,91 @@
+{
+  "fabric": {
+    "26.2": {
+      "classpath": "build/fabric/26.2/compile.cp"
+    },
+    "26.3": {
+      "classpath": "build/fabric/26.3/compile.cp"
+    },
+    "26.4": {
+      "classpath": "build/fabric/26.4/compile.cp"
+    },
+    "26.1.2": {
+      "classpath": "build/fabric/26.1.2/compile.cp",
+      "vulkanmod": "build/fabric/26.1.2/vk.jar"
+    },
+    "1.21.11": {
+      "classpath": "build/fabric/1.21.11/compile.cp",
+      "vulkanmod": "build/fabric/1.21.11/vk.jar",
+      "mappings": "build/fabric/1.21.11/merged.tiny"
+    },
+    "1.21.10": {
+      "classpath": "build/fabric/1.21.10/compile.cp",
+      "vulkanmod": "build/fabric/1.21.10/vk.jar",
+      "mappings": "build/fabric/1.21.10/merged.tiny"
+    },
+    "1.21.5": {
+      "classpath": "build/fabric/1.21.5/compile.cp",
+      "vulkanmod": "build/fabric/1.21.5/vk.jar",
+      "mappings": "build/fabric/1.21.5/merged.tiny"
+    },
+    "1.21.4": {
+      "classpath": "build/fabric/1.21.4/compile.cp",
+      "vulkanmod": "build/fabric/1.21.4/vk.jar",
+      "mappings": "build/fabric/1.21.4/merged.tiny"
+    },
+    "1.21.3": {
+      "classpath": "build/fabric/1.21.3/compile.cp",
+      "vulkanmod": "build/fabric/1.21.3/vk.jar",
+      "mappings": "build/fabric/1.21.3/merged.tiny"
+    },
+    "1.21.1": {
+      "classpath": "build/fabric/1.21.1/compile.cp",
+      "vulkanmod": "build/fabric/1.21.1/vk.jar",
+      "mappings": "build/fabric/1.21.1/merged.tiny"
+    },
+    "1.20.6": {
+      "classpath": "build/fabric/1.20.6/compile.cp",
+      "vulkanmod": "build/fabric/1.20.6/vk.jar",
+      "mappings": "build/fabric/1.20.6/merged.tiny"
+    },
+    "1.20.4": {
+      "classpath": "build/fabric/1.20.4/compile.cp",
+      "vulkanmod": "build/fabric/1.20.4/vk.jar",
+      "mappings": "build/fabric/1.20.4/merged.tiny"
+    },
+    "1.20.2": {
+      "classpath": "build/fabric/1.20.2/compile.cp",
+      "vulkanmod": "build/fabric/1.20.2/vk.jar",
+      "mappings": "build/fabric/1.20.2/merged.tiny"
+    },
+    "1.20.1": {
+      "classpath": "build/fabric/1.20.1/compile.cp",
+      "vulkanmod": "build/fabric/1.20.1/vk.jar",
+      "mappings": "build/fabric/1.20.1/merged.tiny"
+    }
+  },
+  "neoforge": {
+    "26.2": {
+      "classpath": "build/neoforge/26.2/compile.cp"
+    },
+    "26.3": {
+      "classpath": "build/neoforge/26.3/compile.cp"
+    },
+    "26.4": {
+      "classpath": "build/neoforge/26.4/compile.cp"
+    },
+    "1.21.11": {
+      "classpath": "build/neoforge/1.21.11/compile.cp",
+      "vulkanmod": "build/neoforge/1.21.11/reforged.jar"
+    },
+    "1.21.1": {
+      "classpath": "build/neoforge/1.21.1/compile.cp",
+      "vulkanmod": "build/neoforge/1.21.1/reforged.jar"
+    },
+    "1.20.1": {
+      "classpath": "build/neoforge/1.20.1/compile.cp",
+      "vulkanmod": "build/neoforge/1.20.1/reforged.jar",
+      "mappings": "build/neoforge/1.20.1/srg.tiny"
+    }
+  }
+}

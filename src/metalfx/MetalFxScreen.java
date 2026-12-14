@@ -119,7 +119,7 @@ public final class MetalFxScreen extends Screen {
 
         @Override
         protected void setValue(double value) {
-            super.setValue(Math.round(Math.clamp(value, 0.0, 1.0) * STEPS) / (double) STEPS);
+            super.setValue(Math.round(Math.max(0.0, Math.min(value, 1.0)) * STEPS) / (double) STEPS);
         }
 
         @Override

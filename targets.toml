@@ -1,0 +1,23 @@
+version = "1.6.0-experimental"
+native = ["26.2", "26.3", "26.4"]
+
+# Each group builds against its last listed version. Only these versions are accepted.
+# The project file ID identifies the exact VulkanMod or VulkanMod Reforged dependency.
+
+[fabric]
+"26.1.2" = { mc = ["26.1", "26.1.1", "26.1.2"], java = 25, vulkanmod = "0.6.8+26.1.2", modrinth = "CEmnv55N" }
+"1.21.11" = { mc = ["1.21.11"], java = 21, vulkanmod = "0.6.8+1.21.11", modrinth = "hWKRTXbQ" }
+"1.21.10" = { mc = ["1.21.9", "1.21.10"], java = 21, vulkanmod = "0.6.6", modrinth = "jkDMvvWU" }
+"1.21.5" = { mc = ["1.21.5"], java = 21, vulkanmod = "0.5.6", modrinth = "7pYvUnJk" }
+"1.21.4" = { mc = ["1.21.4"], java = 21, vulkanmod = "0.5.6", modrinth = "RAtVo03C" }
+"1.21.3" = { mc = ["1.21.2", "1.21.3"], java = 21, vulkanmod = "0.5.3", modrinth = "mr9uxFGT" }
+"1.21.1" = { mc = ["1.21", "1.21.1"], java = 21, vulkanmod = "0.6.7+1.21.1", modrinth = "2eqroDKD" }
+"1.20.6" = { mc = ["1.20.5", "1.20.6"], java = 21, vulkanmod = "0.4.2", modrinth = "bPsylH8I" }
+"1.20.4" = { mc = ["1.20.3", "1.20.4"], java = 17, vulkanmod = "0.4.7", modrinth = "hZjQjfpD" }
+"1.20.2" = { mc = ["1.20.2"], java = 17, vulkanmod = "0.3.9", modrinth = "nC4iQVVW" }
+"1.20.1" = { mc = ["1.20", "1.20.1"], java = 17, vulkanmod = "0.5.2", modrinth = "ZhvilXaM" }
+
+[neoforge]
+"1.21.11" = { mc = ["1.21.11"], java = 21, vulkanmod = "0.3.0-ALPHA+1.21.11", modrinth = "KggbdG7c" }
+"1.21.1" = { mc = ["1.21.1"], java = 21, vulkanmod = "0.3.5-ALPHA+1.21.1", modrinth = "qsEMQHT9" }
+"1.20.1" = { mc = ["1.20.1"], java = 17, vulkanmod = "0.3.0-ALPHA+1.20.1", modrinth = "k401DukG" }

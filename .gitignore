@@ -3,3 +3,5 @@
 *.jar
 *.dylib
 .DS_Store
+__pycache__/
+/inputs.json

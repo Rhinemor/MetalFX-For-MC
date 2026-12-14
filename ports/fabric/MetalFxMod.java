@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 public final class MetalFxMod implements ClientModInitializer {
     @Override public void onInitializeClient() {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("metalfx", "controls"));
-        var keys = Ports.create(category);
+        var keys = new Controls(category);
         KeyMappingHelper.registerKeyMapping(keys.frameKey());
         KeyMappingHelper.registerKeyMapping(keys.upscaleKey());
         ClientTickEvents.END_CLIENT_TICK.register(keys::tick);
