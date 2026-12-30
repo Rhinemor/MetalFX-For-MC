@@ -150,6 +150,19 @@ def classpath(source, temp, loader, mc, spec):
         return source["classpath"].read_text().strip().split(os.pathsep)
     renderer = source["vulkanmod"]
     cp = source["classpath"].read_text().strip().split(os.pathsep) + [str(renderer)]
+    if loader == "neoforge" and mc == "1.21.1":
+        # Reforged and Chimera both wrap Vulkan calls. Use the same
+        # MixinExtras that FML loads from NeoForge, only at compile time.
+        for path in cp:
+            if not Path(path).match("neoforge-*-universal.jar"):
+                continue
+            with ZipFile(path) as neo:
+                for name in neo.namelist():
+                    if name.startswith("META-INF/jarjar/mixinextras-neoforge-") and name.endswith(".jar"):
+                        extra = temp / Path(name).name
+                        extra.write_bytes(neo.read(name))
+                        cp.append(str(extra))
+            break
     with ZipFile(renderer) as jar:
         if loader == "fabric":
             module = json.loads(jar.read("fabric.mod.json"))
@@ -186,6 +199,15 @@ def build_port(jdk, temp, stage, loader, mc, spec, source, remapper):
         files += [PORTS / loader / name for name in ("LoaderPaths.java", "MetalFxMod.java")]
     else:
         files = collect(mc, loader, spec["java"])
+        if loader == "neoforge" and mc == "1.21.1":
+            # Only this renderer delegates the main pass to Chimera.
+            index = files.index(ROOT / "adapters/common/NativeMetalFx.java")
+            patched = work / "src/NativeMetalFx.java"
+            patched.parent.mkdir()
+            shutil.copyfile(files[index], patched)
+            sp.run(["patch", "-p0", "-F0", "-i", ROOT / "adapters/neo1211/NativeMetalFx.patch"],
+                   cwd=patched.parent, check=True)
+            files[index] = patched
     mixins = sorted(f.stem for f in files if f.parent.name == "mixin" or f.stem.endswith("Mixin"))
     for file in files:
         out = work / file.name

@@ -17,6 +17,7 @@
   "metalfx.options.frame_generation.mode_hint": "自动优先保住实渲染帧率，优先插帧会先尝试更密集的插帧。关闭垂直同步时，判断收益也不使用屏幕刷新率。",
   "metalfx.status.off": "状态：已关闭",
   "metalfx.status.unavailable": "状态：当前渲染后端不支持",
+  "metalfx.status.shader": "状态：Chimera 光影运行时暂停插帧",
   "metalfx.status.measuring": "状态：回到游戏后测量",
   "metalfx.status.display_limit": "状态：自动暂停 · 原生约 %s FPS，屏幕 %s Hz",
   "metalfx.status.no_gain": "状态：自动暂停 · 当前场景插帧收益不足",

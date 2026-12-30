@@ -1,3 +1,33 @@
+# MetalFX 1.6.2 Experimental
+
+## Chimera Shaders on NeoForge 1.21.1
+
+We tested the [black screen reported in issue #1](https://github.com/Rhinemor/MetalFX-For-MC/issues/1) in separate offline worlds on Apple M6, macOS 27.4 and ARM64 Java 21. The client used NeoForge 21.1.266, VulkanMod Reforged 0.3.5-ALPHA+1.21.1 and KosmicKrisp. Both stock Chimera versions ran with Complementary Reimagined r5.9.3 on High, Chimera upscaling off and no standalone bridge.
+
+| Client | F8 off and on | Scale and resize | Shader toggle |
+| --- | --- | --- | --- |
+| Chimera 0.2.0 | World stayed visible | Auto, 0.8× and resize passed | K restored VulkanMod and then Chimera |
+| Chimera 0.3.0 | World stayed visible | Auto, 0.8× and resize passed | K restored VulkanMod and then Chimera |
+| Without Chimera | Regular VulkanMod scaling toggled | Auto only | No shader pack |
+
+Auto scaled 858×482 to 1280×720. The 0.8× setting scaled 1024×576 to 1280×720, then 1104×624 to 1380×780 after resizing. The [capture checks](tests/client/README.md#chimera-shaders-on-neoforge-1211) sampled the world behind the HUD. The scaling counter stopped while F8 was off and advanced again after F8 was turned back on.
+
+With frame generation set to Forced, the client displayed generated frames after K disabled shaders. Once Chimera resumed, the generated frame count stopped increasing and real frames continued to display. The test covers these transitions in short sessions. It does not measure FPS gains, long-term stability or compatibility with other packs.
+
+In the first run without Chimera, frame submissions continued but the display callback counters stalled. Captures and the F8 scaling checks passed. A separate repeat with the same JAR recorded 516 generated frame callbacks by tick 200. The cause of the stall is unknown.
+
+## Build and verification scope
+
+The two universal JARs were built incrementally from the verified 1.6.1 release. We compiled the shared selector and target tables for both loaders and rebuilt the NeoForge 1.21.1 adapter. The other game adapters and bundled native libraries are byte-identical to 1.6.1. Both JARs passed package and selector checks covering 22 Fabric and 6 NeoForge combinations, including optional mod detection and rejection of mismatched renderers. Only NeoForge 1.21.1 was launched for 1.6.2.
+
+## 中文摘要
+
+在 Apple M6、macOS 27.4、ARM64 Java 21 和 NeoForge 21.1.266 上，分别使用原版 Chimera 0.2.0 和 0.3.0 配合 Complementary Reimagined r5.9.3。两组均通过 F8 超分开关、0.8× 设置、窗口缩放和 K 切换光影测试，世界画面保持可见。关闭光影后恢复插帧，重新开启光影后暂停。未安装 Chimera 的实例也通过了 F8 开关测试。
+
+未安装 Chimera 的首次测试中，帧提交继续，截帧正常，但上屏回调计数停滞。单独复测同一个 JAR 时，到第 200 tick 已记录 516 个生成帧上屏回调。首次停滞的原因尚未确定。
+
+本次沿用 1.6.1 中未改动的游戏适配器和原生库。两个通用包的 28 种组合均通过版本选择检查，实际进入游戏的范围仅为 NeoForge 1.21.1。未测试长期稳定性和帧率收益。
+
 # MetalFX 1.6.1 Experimental
 
 ## Memory regression

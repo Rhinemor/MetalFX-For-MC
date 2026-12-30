@@ -132,8 +132,14 @@ def verify_package(path, loader):
             for name in ("WorldPass", "Scene", "Bootstrap"):
                 assert (folder + name + ".class" in files) == (mc not in NATIVE)
             assert (folder + "IrisCompatibility.class" in files) == (mc in NATIVE)
+            chimera = loader == "neoforge" and mc == "1.21.1"
+            assert (folder + "Chimera.class" in files) == chimera
             names = mixins(loader, mc)
             expected_mixins.update(BASE + "mixin/" + identifier + "/" + n + ".class" for n in names)
+            if chimera:
+                assert "META-INF/licenses/Chimera-MetalFX-Bridge-LICENSE.txt" in files
+                expected_mixins.update(BASE + "mixin/" + identifier + "/Chimera" + n + "Mixin.class"
+                                       for n in ("MainPass", "Targets", "LegacyFormat", "Uniform", "Embeddings"))
             for version in spec["mc"]:
                 cases.append(":".join((version, spec.get("vulkanmod", ""), identifier, ",".join(sorted(names)))))
         assert expected_mixins == {n for n in files if n.startswith(BASE + "mixin/") and n.endswith(".class")

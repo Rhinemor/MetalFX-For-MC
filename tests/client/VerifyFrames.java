@@ -110,11 +110,39 @@ public final class VerifyFrames {
         if (bright < 5000 || changed != 0 || pink != 0) throw new IllegalStateException("HUD mismatch " + dir);
     }
 
+    // A black world can still have a perfectly sharp HUD. Sample the scene
+    // above the hotbar and chat, in daylight, before and after each toggle.
+    private static void chimera(Path dir) throws Exception {
+        int width = 0, height = 0;
+        for (String stage : new String[]{"auto", "off", "on", "slider", "resize", "pack-off", "pack-on"}) {
+            var image = load(dir, stage);
+            int w = image.getWidth(), h = image.getHeight();
+            if (width > 0 && (w != width || h != height) != stage.equals("resize"))
+                throw new IllegalStateException("Unexpected window size at " + stage);
+            width = w;
+            height = h;
+            var colors = new HashSet<Integer>();
+            int lit = 0, samples = 0;
+            for (int y = h / 8; y < 3 * h / 4; y += 3) {
+                for (int x = w / 8; x < 7 * w / 8; x += 3) {
+                    int color = image.getRGB(x, y) & 0xffffff;
+                    colors.add(color);
+                    if ((color & 0xf8f8f8) != 0) lit++;
+                    samples++;
+                }
+            }
+            if (colors.size() < 128 || lit * 10 < samples)
+                throw new IllegalStateException("Blank world behind HUD at " + stage);
+            System.out.printf("%s %dx%d distinct colors %d, lit samples %d/%d%n", stage, w, h, colors.size(), lit, samples);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
-        if (args.length < 2) throw new IllegalArgumentException("Expected pair|hud|settings|korean|languages|text and directories");
+        if (args.length < 2) throw new IllegalArgumentException("Expected pair|hud|chimera|settings|korean|languages|text and directories");
         for (int i = 1; i < args.length; i++) {
             if ("pair".equals(args[0])) pair(Path.of(args[i]));
             else if ("hud".equals(args[0])) hud(Path.of(args[i]));
+            else if ("chimera".equals(args[0])) chimera(Path.of(args[i]));
             else glyphs(Path.of(args[i]), args[0]);
         }
     }

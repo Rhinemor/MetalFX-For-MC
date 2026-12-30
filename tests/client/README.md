@@ -35,6 +35,24 @@ done
 
 `hud` requires the original menu and game dimensions. It checks for magenta pixels in the Korean row and chat and compares the bright chat pixels against the corresponding generated frame. `pair` samples both images on a five-pixel grid. It rejects blank and duplicate outputs. Always inspect the images as well, including the world behind the HUD. A difference between two images alone cannot establish interpolation quality.
 
+## Chimera Shaders on NeoForge 1.21.1
+
+Use an isolated NeoForge 21.1.266 client with ARM64 Java 21, VulkanMod Reforged 0.3.5-ALPHA+1.21.1, the NeoForge MetalFX build and an unmodified Chimera 0.2.0 or 0.3.0. Test each version separately. Leave out the standalone bridge. Select Complementary Reimagined r5.9.3 with Chimera upscaling off. Start MetalFX with upscaling on, render scale Auto and generation forced.
+
+In daylight, save full-resolution PNG captures in a fresh directory at these checkpoints. Use the same camera and wait for each change to take effect.
+
+1. Capture `auto.png`. For a 1280×720 drawable, expect `MetalFX Spatial 858x482 -> 1280x720 (Chimera)` in the log.
+2. Press F8, capture `off.png`, press F8 again and capture `on.png`. The world should remain visible throughout. Check for the second Chimera scaling message.
+3. Change the MetalFX slider to 0.8×. Check the world behind the menu, close it and capture `slider.png`. Expect 1024×576 → 1280×720. Resize the window to 1380×780 pixels and capture `resize.png`. Expect 1104×624 → 1380×780.
+4. Press K to disable shaders. Capture `pack-off.png` and check for the VulkanMod path and generation pairs. Press K again, capture `pack-on.png` and confirm that the Chimera path resumes and generation pauses. Check that the world is upright and the HUD and chat remain sharp.
+
+Run the daylight check below to detect a black scene even if the HUD renders normally. Also launch the client without Chimera and check that F8 still toggles regular VulkanMod scaling.
+
+```sh
+javac --release 17 -d build/tests tests/client/VerifyFrames.java
+java -cp build/tests VerifyFrames chimera "$RUN"
+```
+
 ## Native Vulkan 26.2, 26.3 and 26.4
 
 Use the version's named compile classpath, the matching universal JAR and JDK 25. Set `GAME` to `26.2`, `26.3` or `26.4` and `LOADER` to `fabric` or `neoforge`.

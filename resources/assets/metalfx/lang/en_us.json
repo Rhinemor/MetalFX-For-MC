@@ -17,6 +17,7 @@
   "metalfx.options.frame_generation.mode_hint": "Automatic prioritizes native FPS. Prefer Interpolation starts by generating frames more often. With VSync off, both modes ignore the display refresh rate when estimating gains.",
   "metalfx.status.off": "Status: Off",
   "metalfx.status.unavailable": "Status: Graphics backend unavailable",
+  "metalfx.status.shader": "Status: Frame generation paused while Chimera shaders are active",
   "metalfx.status.measuring": "Status: Measuring FPS during gameplay",
   "metalfx.status.display_limit": "Paused · Native ~%s FPS · Display %s Hz",
   "metalfx.status.no_gain": "Paused · Too little FPS gain in this scene",

@@ -52,6 +52,10 @@ python3 tools/prepare.py --output build/neoforge/1.20.1 --remapper "$TINY" \
   --srg "$MERGED_TSRG" --client-mappings "$CLIENT_MAPPINGS"
 ```
 
+For NeoForge 21.1.266 include `neoforge-21.1.266-universal.jar` in the 1.21.1 classpath. The build reads the nested MixinExtras 0.5.5 library for this adapter only. If your toolchain already extracts nested libraries, you can supply MixinExtras directly. Chimera is an optional runtime mod. The compiler does not need Chimera or Flywheel, and the MetalFX JAR bundles neither mod.
+
+The build applies [the Chimera main pass changes](adapters/neo1211/NativeMetalFx.patch) to a temporary copy of the shared renderer for NeoForge 1.21.1 only.
+
 ## Build and verification
 
 ```sh

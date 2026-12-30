@@ -1,0 +1,49 @@
+--- NativeMetalFx.java
++++ NativeMetalFx.java
+@@ -21,6 +21,9 @@ import static org.lwjgl.vulkan.KHRSwapchain.*;
+ import static org.lwjgl.vulkan.VK10.*;
+ 
+ public final class NativeMetalFx extends metalfx.NativeMetalFx {
++    // A shader renderer that owns its world targets and resolves before the HUD.
++    public interface ShaderPass {}
++
+     private static final Logger LOGGER = LogUtils.getLogger();
+     private static final FrameGenerationBudget budget = new FrameGenerationBudget();
+     private static final Matrix4f previous = new Matrix4f();
+@@ -149,6 +152,12 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
+         // Reforged can defer acquisition to the first world draw on non-tick
+         // frames. Acquire before changing its main target, on every frame.
+         if (!Renderer.isRecording()) renderer.beginFrame();
++        // A pack can be installed or removed inside beginFrame. Check the
++        // actual pass now, even when only frame generation is enabled.
++        if (renderer.getMainPass() instanceof ShaderPass) {
++            invalidateGenerationStatus();
++            return;
++        }
+         if (acquiredChain == 0 || acquiredChain != swap.getId() || !Renderer.isRecording() || !active()) return;
+         var target = client.getMainRenderTarget();
+         int width = swap.getWidth(), height = swap.getHeight();
+@@ -202,6 +211,15 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
+         }
+     }
+ 
++    // A shader final has no corresponding WorldPass depth or motion history.
++    // Use the spatial scaler directly, without retaining interpolation scenes.
++    static boolean scaleShader(long source, long output) {
++        if (!active() || !rescale(handle, source, output)) return false;
++        usedScaling = spatial = true;
++        scaled++;
++        return true;
++    }
++
+     private static void restore() {
+         if (window == null) return;
+         var renderer = Renderer.getInstance();
+@@ -354,6 +372,7 @@ public final class NativeMetalFx extends metalfx.NativeMetalFx {
+         String key = "metalfx.status.";
+         if (!Options.current().frameGeneration()) return Component.translatable(key + "off");
+         if (!supported() || generationFailed) return Component.translatable(key + "unavailable");
++        if (Renderer.getInstance().getMainPass() instanceof ShaderPass) return Component.translatable(key + "shader");
+         int fps = (int)Math.round(budget.generatedFps());
+         return switch (budget.state()) {
+             case MEASURING, PROBING -> Component.translatable(key + "measuring");

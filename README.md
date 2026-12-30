@@ -1,6 +1,6 @@
 # MetalFX for Minecraft
 
-[简体中文](README.zh-CN.md) · 1.6.1 experimental · Minecraft Java Edition client
+[简体中文](README.zh-CN.md) · 1.6.2 experimental · Minecraft Java Edition client
 
 Use MetalFX spatial upscaling and experimental frame generation on an Apple Silicon Mac. **Install one MetalFX JAR for your loader.** The client selects the appropriate native Vulkan or VulkanMod integration at startup. Both use the same controls, settings, and bundled KosmicKrisp driver.
 
@@ -8,8 +8,8 @@ Use MetalFX spatial upscaling and experimental frame generation on an Apple Sili
 
 | Loader | Choose one JAR | Native Vulkan | External renderer required |
 | --- | --- | --- | --- |
-| Fabric | `MetalFXForMC-universal-fabric-1.6.1-experimental.jar` | 26.2, 26.3, 26.4 | 1.20–1.20.6, 1.21–1.21.5, 1.21.9–1.21.11, 26.1–26.1.2 |
-| NeoForge | `MetalFXForMC-universal-neoforge-1.6.1-experimental.jar` | 26.2, 26.3, 26.4 | 1.20.1, 1.21.1, 1.21.11 |
+| Fabric | [`MetalFXForMC-universal-fabric-1.6.2-experimental.jar`](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.6.2-experimental/MetalFXForMC-universal-fabric-1.6.2-experimental.jar) | 26.2, 26.3, 26.4 | 1.20–1.20.6, 1.21–1.21.5, 1.21.9–1.21.11, 26.1–26.1.2 |
+| NeoForge | [`MetalFXForMC-universal-neoforge-1.6.2-experimental.jar`](https://github.com/Rhinemor/MetalFX-For-MC/releases/download/v1.6.2-experimental/MetalFXForMC-universal-neoforge-1.6.2-experimental.jar) | 26.2, 26.3, 26.4 | 1.20.1, 1.21.1, 1.21.11 |
 
 1. Use Apple Silicon, macOS 27.3 or later and the ARM64 Java runtime listed below. Both the MetalFX bridge and KosmicKrisp driver target macOS 27.3. Frame generation requires MetalFX Frame Interpolation support from macOS and the GPU.
 2. Quit Minecraft. Move older MetalFX files out of this instance’s `mods/` directory, including the native 1.4 release, game-specific 1.5 builds, previews and standalone MetalFX for VulkanMod. Put one JAR from the table in `mods/`. **Install Fabric API for every Fabric version.**
@@ -58,7 +58,15 @@ Follow the file link for your exact game version. External renderer links point 
 
 - The 1.20.1 checks cover Chinese settings, the Korean language selection row, and mixed Latin, Chinese, Korean and numeric text. On affected older renderers the mod waits for new glyph uploads to complete before using the atlas. Cached glyphs follow the normal drawing path.
 - On 26.2 solid polygons replace unsupported wireframe rendering. On 26.3 the driver can skip optional wireframe pipelines. The shader and performance observations below come from earlier native Vulkan tests. The full 1.6.0 test matrix covers that earlier build. See the [1.6.1 memory report](TEST-REPORT.md) for the retested combinations.
-- Testing used Apple M6, macOS 27.3, short single-player sessions and default resources. Interpolated frames may show motion artifacts. Results can vary with hardware, modpacks and third-party fonts.
+- Earlier tests used Apple M6, macOS 27.3, short single-player sessions and default resources. See the [1.6.2 test report](TEST-REPORT.md) for Chimera results on macOS 27.4. Interpolated frames may show motion artifacts. Results can vary with hardware, modpacks and third-party fonts.
+
+### Chimera Shaders on NeoForge 1.21.1
+
+The 1.6.2 NeoForge JAR includes Chimera support and fixes the black screen reported in [issue #1](https://github.com/Rhinemor/MetalFX-For-MC/issues/1) when pressing **F8**. Use VulkanMod Reforged [0.3.5-ALPHA+1.21.1](https://modrinth.com/mod/vulkanmod-reforged/version/qsEMQHT9) with an unmodified [Chimera 0.3.0](https://github.com/shayangohar/chimera-shaders/releases/tag/v0.3.0) or [0.2.0](https://github.com/shayangohar/chimera-shaders/releases/tag/v0.2.0). Remove the separate `chimera_metalfx_bridge` JAR to use the built-in integration.
+
+Select a shader pack in Chimera, turn off its own upscaler and press **F8** to toggle MetalFX Spatial. Auto uses **0.67×** for the pack. Manual values below **0.33×** use **0.33×**, and values at or above **1.0×** keep the pack at native resolution. Changing scale rebuilds the pack targets. Look for `MetalFX Spatial … (Chimera)` in the log. MetalFX scales the pack's final image before Chimera orients it and draws the HUD. Packs without a final pass use Chimera's own resolve. MetalFX frame generation pauses while Chimera owns the main pass and follows the saved setting again when shaders are off.
+
+Thanks to Sresende-UX for the [original bridge and test case](https://github.com/Sresende-UX/chimera-metalfx-bridge) ([MIT notice](resources/META-INF/licenses/Chimera-MetalFX-Bridge-LICENSE.txt)).
 
 ## Previous native Vulkan tests
 

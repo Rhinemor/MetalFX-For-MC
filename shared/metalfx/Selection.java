@@ -30,7 +30,20 @@ record Selection(String port, String renderer, List<String> mixins) {
                     + (actual == null ? "no renderer" : actual) + ". 请安装对应版本的 "
                     + Targets.RENDERER + " " + selected.renderer + "。");
         }
-        return selected;
+        // Only NeoForge 1.21.1 packages these optional hooks. Keep the
+        // standalone bridge in sole control if the user still has it.
+        String chimera = installed.get("chimera");
+        boolean legacy = "0.2.0".equals(chimera);
+        boolean integrate = (legacy || "0.3.0".equals(chimera))
+                && !installed.containsKey("chimera_metalfx_bridge");
+        var mixins = selected.mixins.stream().filter(name -> switch (name) {
+            case "ChimeraLegacyFormatMixin" -> legacy;
+            case "ChimeraUniformMixin", "ChimeraEmbeddingsMixin" ->
+                    "0.3.0".equals(chimera) && "1.0.6".equals(installed.get("flywheel"));
+            case "ChimeraMainPassMixin", "ChimeraTargetsMixin" -> integrate;
+            default -> true;
+        }).toList();
+        return new Selection(selected.port, selected.renderer, mixins);
     }
 
     static synchronized Selection current() {

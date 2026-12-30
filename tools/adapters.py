@@ -96,6 +96,7 @@ def collect(mc, loader, java):
     early_renderer = mc in ('1.20.2', '1.20.4', '1.20.6')
     fabric = loader == 'fabric'
     neo20 = not fabric and mc == '1.20.1'
+    neo1211 = not fabric and mc == '1.21.1'
     sync_glyphs = early_renderer or (not fabric and classic)
     offscreen = mc == '1.20.2' or (not fabric and mc == '1.21.11')
     groups = ['common', loader, 'mc26' if modern else 'mc121']
@@ -113,6 +114,8 @@ def collect(mc, loader, java):
         groups.append('mc1215')
     if neo20:
         groups.append('neo120')
+    if neo1211:
+        groups.append('neo1211')
     if java == 17:
         groups.append('mc120')
     # The world target and the point where Minecraft clears depth change
@@ -139,6 +142,8 @@ def collect(mc, loader, java):
         files.append(entry / 'MetalFxMod.java')
     for group in groups:
         for file in sorted((here/group).rglob('*.java')):
+            if neo1211 and group != 'neo1211' and file.stem in ('RendererMixin', 'SurfaceMixin'):
+                continue
             if offscreen and group == 'common' and file.stem == 'WindowTarget':
                 continue
             if file.stem == 'WorldPass':
